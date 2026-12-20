@@ -137,6 +137,10 @@ pub struct Doors {
     /// Chime when the doors open: a list of notes, each `[Hz, second Hz or 0, seconds]`.
     #[serde(default)]
     pub open: Vec<[f64; 3]>,
+    /// Levels of harmonics 1 to 8 of the open notes. Empty = two sine tones for each note.
+    /// With harmonics, a note with 0 Hz is a pause.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub harm: Vec<f64>,
     /// Air-operated doors: a hiss when the doors start to move.
     #[serde(default)]
     pub air: bool,

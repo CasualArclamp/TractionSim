@@ -189,3 +189,32 @@ simulator.
 - No S Stock recording with a free licence exists. The Soundsnap S Stock files need a paid account.
 - Wikimedia Commons has 1995 and 1996 Stock files (CC BY 4.0).
 - The Internet Archive has a Central Line 1992 Stock recording (public domain).
+
+## S7 door chime: ding dong, ding dong
+
+Source: the binaural saloon recording, doors open at 506 s.
+
+- The chime has two pairs of notes. Each pair is a high note, then a low note.
+- High note: 656 Hz. Low note: 548 Hz. The interval is a minor third.
+- Each note has many harmonics. Harmonic 5 is the strongest (3280 Hz and 2740 Hz).
+- Times from the start of the door noise: 0.3 s, 0.75 s, 1.8 s and 2.3 s.
+- Note lengths: about 0.4 s, 0.8 s, 0.5 s and 0.95 s.
+
+The preset item `doors.harm` holds the levels of harmonics 1 to 8.
+A note of 0 Hz in `doors.open` is a pause.
+
+## Saloon noise at speed
+
+Source: the binaural saloon recording at 250 s and 300 s. Model: S7, 97 km/h.
+The levels are relative to the band 100 to 400 Hz.
+
+| Band Hz | Recording dB | Model, open air dB | Model, tunnel dB |
+| --- | --- | --- | --- |
+| 400 to 1000 | -5.2 to -5.8 | -7.9 | -7.8 |
+| 1000 to 2000 | -13.2 to -14.7 | -12.3 | -13.0 |
+| 2000 to 4000 | -17.4 | -18.5 | -17.8 |
+| 4000 to 8000 | -28.8 to -29.3 | -26.8 | -25.5 |
+| 8000 to 11000 | -34.4 to -35.7 | -38.8 | -36.5 |
+
+The wind part in the saloon is 12 dB lower than before.
+The top of the rolling noise in the saloon is at 2000 Hz, not 4000 Hz.

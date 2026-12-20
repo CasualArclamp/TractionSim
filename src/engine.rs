@@ -202,6 +202,7 @@ struct DoorVoice {
     bp: Biquad,
     hp: Biquad,
     thump_due: u8,
+    thumped: bool,
 }
 
 /// Seconds of door movement: opening, closing.
@@ -542,7 +543,7 @@ impl Engine {
             brown: [0.0; 2],
             roll_hp: [OnePole::new(fs, 22.0); 2],
             roll_lp1: [OnePole::new(fs, 900.0); 2],
-            roll_lp2: [OnePole::new(fs, 4000.0); 2],
+            roll_lp2: [OnePole::new(fs, 2000.0); 2],
             pink: [0.0; 2],
             out_bp: [Biquad::default(); 2],
             ring: [Biquad::default(); 3],
@@ -753,6 +754,7 @@ impl Engine {
     pub fn door_cmd(&mut self, open: bool) {
         self.door.mode = if open { 1 } else { 2 };
         self.door.t = 0.0;
+        self.door.thumped = false;
         if self.door_cfg.as_ref().is_some_and(|c| c.air) {
             let at = self.door_slide_start(open);
             self.hiss_top = Some(7000.0);
@@ -767,6 +769,8 @@ impl Engine {
     /// Time from the door command to the start of the movement, s.
     fn door_slide_start(&self, open: bool) -> f32 {
         match (&self.door_cfg, open) {
+            // The S7 chime starts 0.3 s after the doors (measured).
+            (Some(c), true) if !c.harm.is_empty() => 0.0,
             (_, true) => 0.25,
             (Some(c), false) => c.close[3] as f32 + 0.15,
             (None, false) => 0.3,
@@ -786,12 +790,16 @@ impl Engine {
         let t = d.t;
         // Chime.
         let (mut on, mut hz, mut hz2, mut decay) = (false, 0.0f32, 0.0f32, 1.0f32);
+        let mut chime_len = 0.0f32;
+        let mut harm: &[f64] = &[];
         if let Some(c) = &self.door_cfg {
             if open {
-                let mut t0 = 0.0;
+                let mut t0 = if c.harm.is_empty() { 0.0 } else { 0.3 };
+                harm = &c.harm;
+                chime_len = t0 + c.open.iter().map(|n| n[2] as f32).sum::<f32>();
                 for n in &c.open {
                     let len = n[2] as f32;
-                    if t >= t0 && t < t0 + len {
+                    if t >= t0 && t < t0 + len && n[0] > 0.0 {
                         on = true;
                         hz = n[0] as f32;
                         hz2 = n[1] as f32;
@@ -809,9 +817,19 @@ impl Engine {
         d.gate += (if on { decay } else { 0.0 } - d.gate) * 0.02;
         let mut y = 0.0;
         if d.gate > 1e-4 {
-            let a = d.osc[0].sine(hz.max(50.0), inv_fs);
-            let b = if hz2 > 0.0 { d.osc[1].sine(hz2, inv_fs) * if open { 0.6 } else { 0.18 } } else { 0.0 };
-            y += (a + b) * d.gate * 0.06;
+            if open && !harm.is_empty() {
+                // A note with harmonics, as from the saloon loudspeakers.
+                let ph = TAU * d.osc[0].advance(hz.max(50.0), inv_fs);
+                let mut s = 0.0;
+                for (i, a) in harm.iter().enumerate() {
+                    s += (ph * (i + 1) as f32).sin() * *a as f32;
+                }
+                y += s * d.gate * 0.035;
+            } else {
+                let a = d.osc[0].sine(hz.max(50.0), inv_fs);
+                let b = if hz2 > 0.0 { d.osc[1].sine(hz2, inv_fs) * if open { 0.6 } else { 0.18 } } else { 0.0 };
+                y += (a + b) * d.gate * 0.06;
+            }
         }
         // The door leaves: a low rumble with a slow rise and fall.
         let len = DOOR_SLIDE[if open { 0 } else { 1 }];
@@ -820,8 +838,14 @@ impl Engine {
             let env = (u * 12.0).min(1.0) * ((1.0 - u) * 14.0).min(1.0) * (0.75 + 0.25 * (u * 9.0).sin());
             y += d.hp.tick(d.bp.tick(w)) * env * 0.2;
         } else if u >= 1.0 {
-            d.thump_due = if open { 1 } else { 2 };
-            d.mode = 0;
+            if !d.thumped {
+                d.thumped = true;
+                d.thump_due = if open { 1 } else { 2 };
+            }
+            // A long chime continues after the doors have stopped.
+            if t >= chime_len + 0.3 {
+                d.mode = 0;
+            }
         }
         y * self.door_gain
     }
@@ -1242,7 +1266,7 @@ impl Engine {
         let lis = self.listener;
         // Listener factors for: traction, wind, brake air.
         let lis_t = match lis {
-            Listener::Saloon => [1.0, 1.0, 1.0],
+            Listener::Saloon => [1.0, 0.25, 1.0],
             Listener::Cab => [0.38, 2.6, 1.3],
             Listener::Platform => [1.0, 0.0, 1.5],
         };
