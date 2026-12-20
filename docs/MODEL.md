@@ -65,6 +65,9 @@ The measured squeal is a set of sine tones at fixed frequencies. Each tone comes
 random, so each stop is different. In the last moment before the stop, the tones jump in pitch.
 The squeal occurs only while the train brakes and moves.
 
+In the last moment of a stop, the measured profile adds a harsh squeal chirp, a burst of air,
+valve ticks and, at 60 % of the stops, a second chirp.
+
 The measured release is one burst of 0.2 s and then a jet. The jet level follows the rate of the
 cylinder pressure. The brake apply is almost silent.
 

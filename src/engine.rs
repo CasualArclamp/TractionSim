@@ -191,6 +191,23 @@ struct Emitter {
     off: f32,
 }
 
+/// A short squeal with clean harmonics: the pads grip in the last moment of a stop,
+/// and sometimes again when the train settles.
+#[derive(Clone, Copy, Default)]
+struct Chirp {
+    live: bool,
+    t: f32,
+    delay: f32,
+    dur: f32,
+    f0: f32,
+    /// Rise of the pitch at the end, as a fraction.
+    glide: f32,
+    level: f32,
+    ph: f32,
+    h2: f32,
+    h3: f32,
+}
+
 /// One squeal mode of a disc brake: a narrow tone that comes and goes.
 struct SqMode {
     hz: f32,
@@ -324,6 +341,9 @@ pub struct Engine {
     air_release: Option<[f32; 3]>,
     bc_prev: f32,
     vent_fired: bool,
+    was_moving: bool,
+    hiss_top: Option<f32>,
+    stop_chirp: [Chirp; 3],
     vent_duck: f32,
     vent_hold: f32,
     // aux
@@ -514,6 +534,9 @@ impl Engine {
             air_release: None,
             bc_prev: 0.0,
             vent_fired: false,
+            was_moving: false,
+            hiss_top: None,
+            stop_chirp: [Chirp::default(); 3],
             vent_duck: 1.0,
             vent_hold: 0.0,
             blow_bp: bq(&|b| b.bandpass(fs, 380.0, 0.5)),
@@ -585,6 +608,7 @@ impl Engine {
     #[allow(clippy::too_many_arguments)]
     fn hiss(&mut self, delay: f32, f0: f32, f1: f32, attack: f32, dur: f32, hold: f32, level: f32, body: f32, bus: Bus) {
         let fs = self.fs;
+        let top = self.hiss_top.take().unwrap_or(air::VENT_TOP);
         if let Some(h) = self.hiss.iter_mut().find(|h| !h.live) {
             *h = Hiss {
                 live: true,
@@ -603,9 +627,47 @@ impl Engine {
                 blp: Biquad::default(),
                 bus,
             };
-            h.top.lowpass(fs, air::VENT_TOP, 0.55);
+            h.top.lowpass(fs, top, 0.55);
             h.blp.lowpass(fs, air::VENT_BODY_HZ, 0.8);
             h.hp.highpass(fs, h.f0, h.q);
+        }
+    }
+
+    /// The sounds of the last moment of a stop, as measured on the S7: a harsh squeal
+    /// chirp, a burst of air 0.25 s later, valve ticks, and sometimes a second chirp.
+    fn stop_sounds(&mut self, airl: f32) {
+        if !self.sq_modes.is_empty() {
+            let n = if self.rng.uni() < 0.6 { 2 } else { 1 };
+            for i in 0..n {
+                let c = Chirp {
+                    live: true,
+                    t: 0.0,
+                    delay: if i == 0 { 0.0 } else { self.rng.range(0.7, 2.6) },
+                    dur: self.rng.range(0.14, 0.40),
+                    f0: self.rng.range(1900.0, 2950.0),
+                    glide: if self.rng.uni() < 0.4 { self.rng.range(0.03, 0.09) } else { 0.0 },
+                    level: 0.105 * self.rng.range(0.8, 1.1),
+                    ph: 0.0,
+                    h2: self.rng.range(0.06, 0.25),
+                    h3: self.rng.range(0.02, 0.10),
+                };
+                self.stop_chirp[i] = c;
+            }
+        }
+        if self.air_release.is_some() {
+            // Measured: 0.2 s, most energy at 2 to 5 kHz.
+            self.hiss_top = Some(3000.0);
+            self.hiss(0.25, 2000.0, 1700.0, 0.006, 0.20, 0.8, 0.42 * airl, 0.0, Bus::Brake);
+            // Valve ticks, most of them in pairs 25 ms apart.
+            let mut t = 0.5;
+            for _ in 0..5 {
+                t += self.rng.range(0.03, 0.45);
+                let g = 0.034 * self.rng.range(0.5, 1.2) * airl;
+                self.click(t, 3.2, 6200.0, 1.4, g, Bus::Brake);
+                if self.rng.uni() < 0.7 {
+                    self.click(t + 0.025, 3.2, 6200.0, 1.4, g * 0.8, Bus::Brake);
+                }
+            }
         }
     }
 
@@ -888,6 +950,11 @@ impl Engine {
                 self.vent_hold = air::DUCK_HOLD;
             }
         }
+        // The last moment of a stop.
+        if self.was_moving && kmh < 0.6 && st.braking {
+            self.stop_sounds(airl);
+        }
+        self.was_moving = if kmh > 2.0 { true } else if kmh < 0.6 { false } else { self.was_moving };
         // Fire one time for each release: armed again when the jet has stopped.
         self.vent_fired = if venting > 0.04 { true } else if venting < 0.005 { false } else { self.vent_fired };
         if self.vent_hold > 0.0 {
@@ -1219,6 +1286,23 @@ impl Engine {
                     Bus::Aux => aux += y,
                     Bus::Joint(b) => joint[b as usize % 3] += y,
                 }
+            }
+            for c in self.stop_chirp.iter_mut().filter(|c| c.live) {
+                if c.delay > 0.0 {
+                    c.delay -= inv_fs;
+                    continue;
+                }
+                let u = c.t / c.dur;
+                c.t += inv_fs;
+                if u >= 1.0 {
+                    c.live = false;
+                    continue;
+                }
+                c.ph += c.f0 * (1.0 + c.glide * u * u * u) * inv_fs;
+                c.ph -= c.ph.floor();
+                let a = std::f32::consts::TAU * c.ph;
+                let env = (c.t / 0.004).min(1.0) * ((c.dur - c.t) / 0.025).clamp(0.0, 1.0);
+                brake += (a.sin() + c.h2 * (2.0 * a).sin() + c.h3 * (3.0 * a).sin()) * env * c.level;
             }
             for c in self.click.iter_mut().filter(|c| c.live) {
                 if c.delay > 0.0 {

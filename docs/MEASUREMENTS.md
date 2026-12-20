@@ -62,7 +62,17 @@ each stop to 1 %.
 | Brake apply | Almost no hiss: less than -24 dB relative to the haze at 5 to 9 kHz |
 | Brake release, burst | 0.2 s, energy at 4 to 6.3 kHz (+20 to +24 dB above the background), -13.9 dB relative to the haze |
 | Brake release, jet | A dip after the burst, then a jet that rises in 0.5 s and falls slowly for 1.5 s or more, -16.6 dB |
-| Burst at the stop | 0.4 s, at 2 kHz and at 4 to 5 kHz. Not in the model |
+
+### The last moment of a stop (same recording)
+
+Two stops gave the same values.
+
+| Event | Measured |
+| --- | --- |
+| Squeal chirp | 0.15 to 0.4 s, one clean tone at 1.9 to 2.95 kHz with harmonics 2 and 3; sometimes the pitch rises 8 % at the end. Level +1.5 dB relative to the haze |
+| Second chirp | At some stops, 0.6 to 2.5 s later |
+| Burst of air | Starts 0.25 s after the chirp, 0.2 s, energy at 2 to 5 kHz. -9.8 dB relative to the haze, the same at the two stops |
+| Valve ticks | 10 to 14 ticks in the next 2 s, most in pairs 25 ms apart |
 
 The release has no stutter. The release occurs 2.8 s before the train moves.
 
