@@ -1241,13 +1241,13 @@ impl Engine {
         let l = sc.station_m.max(200.0) as f64;
         self.x_front = ((st.distance + 30.0 + l / 2.0).rem_euclid(l) - l / 2.0) as f32;
         let (size, rt, damp) = match sc.listener {
-            Listener::Saloon => (1.0, 0.55 + 0.9 * tun, 3400.0 - 900.0 * tun),
-            Listener::Cab => (0.6, 0.40 + 0.6 * tun, 3800.0),
+            Listener::Saloon => (1.0, 0.55 + 0.35 * tun, 3400.0 - 900.0 * tun),
+            Listener::Cab => (0.6, 0.40 + 0.25 * tun, 3800.0),
             Listener::Platform => (3.0, 0.9 + 1.7 * tun, 4200.0),
         };
         self.reverb.size = size;
         self.reverb.set(rt, damp);
-        self.reverb.tail = 0.7 + 0.6 * tun;
+        self.reverb.tail = 0.7 + 0.25 * tun;
         let _ = mix;
         self.tg = tg;
     }
@@ -1602,10 +1602,13 @@ impl Engine {
                 r = tr[0] * a0.1 + tr[1] * a1.1;
                 // Structure-borne rolling noise, plus the airborne part (more in a
                 // tunnel, where the walls send it back).
-                let out_k = (0.22 + 0.55 * tun) * g_rout;
-                let in_k = g_rin * (1.0 + 0.35 * tun);
-                l += (rin[0] * in_k + rout[0] * out_k + rumble + (ring + flange) * 0.5) * m_roll + wind[0] * m_roll;
-                r += (rin[1] * in_k + rout[1] * out_k + rumble + (ring + flange) * 0.5) * m_roll + wind[1] * m_roll;
+                // The inside level of all rolling noise is 13 dB lower than at first: it
+                // hid all other sound at speed. The tunnel adds only a little.
+                const IN: f32 = 0.22;
+                let out_k = (0.22 + 0.25 * tun) * g_rout;
+                let in_k = g_rin * (1.0 + 0.15 * tun);
+                l += ((rin[0] * in_k + rout[0] * out_k + rumble + (ring + flange) * 0.5) + wind[0]) * m_roll * IN;
+                r += ((rin[1] * in_k + rout[1] * out_k + rumble + (ring + flange) * 0.5) + wind[1]) * m_roll * IN;
                 for (j, (p, g)) in joint.iter().zip([(-0.5, 1.0), (0.5, 0.8), (0.8, 0.45)]) {
                     let (pl, pr) = pan(p);
                     l += j * pl * g;

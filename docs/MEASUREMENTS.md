@@ -218,3 +218,10 @@ The levels are relative to the band 100 to 400 Hz.
 
 The wind part in the saloon is 12 dB lower than before.
 The top of the rolling noise in the saloon is at 2000 Hz, not 4000 Hz.
+
+### Saloon level at speed
+
+The rolling noise in the saloon and in the cab is 13 dB lower at the mixer input than at first.
+The output compressor (ratio 3.4) decreases this difference to about 4 dB at the output.
+The tunnel adds about 1 dB in the saloon.
+This level is a choice by ear. In the recording, the noise at speed is about 21 dB above the haze of a start.
