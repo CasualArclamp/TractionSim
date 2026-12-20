@@ -206,7 +206,11 @@ struct Chirp {
     ph: f32,
     h2: f32,
     h3: f32,
+    wander: Wander,
 }
+
+/// Bandwidth of one squeal mode, as a fraction of its frequency.
+const SQ_BW: f32 = 0.006;
 
 /// One squeal mode of a disc brake: a narrow tone that comes and goes.
 struct SqMode {
@@ -217,6 +221,7 @@ struct SqMode {
     want: f32,
     /// Frequency factor: slow drift, and jumps in the last moment before the stop.
     bend: f32,
+    wander: Wander,
 }
 
 #[derive(Default, Clone, Copy)]
@@ -575,7 +580,7 @@ impl Engine {
             .mech
             .squeal
             .iter()
-            .map(|m| SqMode { hz: m[0] as f32, level: m[1] as f32, osc: Osc::default(), gain: 0.0, want: 0.5, bend: 1.0 })
+            .map(|m| SqMode { hz: m[0] as f32, level: m[1] as f32, osc: Osc::default(), gain: 0.0, want: 0.5, bend: 1.0, wander: Wander::default() })
             .collect();
         self.air_release = p.mech.air_release.map(|r| [r[0] as f32, r[1] as f32, r[2] as f32]);
         match self.air_release {
@@ -650,6 +655,7 @@ impl Engine {
                     ph: 0.0,
                     h2: self.rng.range(0.06, 0.25),
                     h3: self.rng.range(0.02, 0.10),
+                    wander: Wander::default(),
                 };
                 self.stop_chirp[i] = c;
             }
@@ -794,7 +800,7 @@ impl Engine {
             f_base,
             // Flux ripple (radial force), torque ripple, phase ripple, common mode.
             // The dither haze uses the steady sum of the three phases.
-            mix: if mode == PulseMode::Rand { [0.0, 0.0, 0.0, 0.015, 1.1] } else { [0.55, 0.45, 0.50, 0.015, 0.0] },
+            mix: if mode == PulseMode::Rand { [0.0, 0.0, 0.0, 0.015, 1.1] } else { [0.61, 0.61, 0.0, 0.015, 0.0] },
         });
         // Ripple is in proportion to the voltage at low modulation index, and a real
         // drive is not that quiet at a start: the motor current is at its largest
@@ -1227,7 +1233,12 @@ impl Engine {
             if g_m > 1e-6 {
                 let mut y = 0.0;
                 for m in &mut self.sq_modes {
-                    y += m.osc.sine(m.hz * m.bend, inv_fs) * m.gain * m.level;
+                    // Not a pure tone. Measured on the S7: the level moves 4 to 10 dB and
+                    // the pitch 0.5 to 0.9 %, at rates up to some tens of hertz.
+                    let hz = m.hz * m.bend;
+                    let (wi, wq) = m.wander.tick(&mut self.rng, (std::f32::consts::TAU * hz * SQ_BW * inv_fs).min(0.5));
+                    let (s, c) = (std::f32::consts::TAU * m.osc.advance(hz, inv_fs)).sin_cos();
+                    y += ((0.4 + 0.65 * wi) * s + 0.65 * wq * c) * 0.61 * m.gain * m.level;
                 }
                 squeal += y * g_m;
             }
@@ -1298,11 +1309,12 @@ impl Engine {
                     c.live = false;
                     continue;
                 }
-                c.ph += c.f0 * (1.0 + c.glide * u * u * u) * inv_fs;
+                let (wi, wq) = c.wander.tick(&mut self.rng, 0.0026);
+                c.ph += c.f0 * (1.0 + c.glide * u * u * u + 0.004 * wq) * inv_fs;
                 c.ph -= c.ph.floor();
                 let a = std::f32::consts::TAU * c.ph;
                 let env = (c.t / 0.004).min(1.0) * ((c.dur - c.t) / 0.025).clamp(0.0, 1.0);
-                brake += (a.sin() + c.h2 * (2.0 * a).sin() + c.h3 * (3.0 * a).sin()) * env * c.level;
+                brake += (a.sin() + c.h2 * (2.0 * a).sin() + c.h3 * (3.0 * a).sin()) * env * c.level * (0.8 + 0.42 * wi).max(0.0);
             }
             for c in self.click.iter_mut().filter(|c| c.live) {
                 if c.delay > 0.0 {

@@ -327,6 +327,63 @@ impl Dynamics {
     }
 }
 
+/// A slow random vector (two lowpassed noise values) for a tone that is not pure: the
+/// level and the pitch of the tone move at random, as narrow-band noise does.
+#[derive(Clone, Copy, Default)]
+pub struct Wander {
+    s: [f32; 4],
+}
+
+impl Wander {
+    /// `k` is the lowpass coefficient, `2 pi cutoff / fs`. Each output has a power of 1.
+    #[inline]
+    pub fn tick(&mut self, rng: &mut Rng, k: f32) -> (f32, f32) {
+        let a = 1.0 - k;
+        // Power of two cascaded one-pole lowpass filters on white noise of power 1/3.
+        let norm = (3.0 * (1.0 - a * a).powi(3) / (k.powi(4) * (1.0 + a * a))).sqrt();
+        self.s[0] += (rng.white() - self.s[0]) * k;
+        self.s[1] += (self.s[0] - self.s[1]) * k;
+        self.s[2] += (rng.white() - self.s[2]) * k;
+        self.s[3] += (self.s[2] - self.s[3]) * k;
+        (self.s[1] * norm, self.s[3] * norm)
+    }
+}
+
+/// Two allpass chains whose outputs are 90 degrees apart from about 50 Hz to 23 kHz at
+/// 48 kHz (coefficients: O. Niemitalo, "Hilbert transform", public domain).
+#[derive(Clone, Copy, Default)]
+pub struct Quad {
+    s: [[[f32; 4]; 4]; 2],
+    z: f32,
+}
+
+impl Quad {
+    const C: [[f32; 4]; 2] = [
+        [0.479_400_87, 0.876_218_5, 0.976_597_9, 0.997_499_26],
+        [0.161_758_5, 0.733_028_9, 0.945_349_8, 0.990_599_1],
+    ];
+    #[inline]
+    fn chain(st: &mut [[f32; 4]; 4], c: &[f32; 4], mut x: f32) -> f32 {
+        for (s, &c) in st.iter_mut().zip(c) {
+            // y[n] = c (x[n] + y[n-2]) - x[n-2]
+            let y = c * (x + s[3]) - s[1];
+            s[1] = s[0];
+            s[0] = x;
+            s[3] = s[2];
+            s[2] = y;
+            x = y;
+        }
+        x
+    }
+    /// Returns `a` at 0 degrees plus `b` at 90 degrees.
+    #[inline]
+    pub fn sum(&mut self, a: f32, b: f32) -> f32 {
+        let i = self.z;
+        self.z = Self::chain(&mut self.s[0], &Self::C[0], a);
+        i + Self::chain(&mut self.s[1], &Self::C[1], b)
+    }
+}
+
 /// FIR decimator by 4 for the oversampled PWM model (windowed sinc, 32 taps).
 pub struct Decim4 {
     taps: [f32; 32],

@@ -23,7 +23,7 @@
 //! one step, with the edge time found by linear interpolation, so an edge is correct
 //! to a fraction of a sample.
 
-use crate::dsp::{Decim4, OnePole, Rng};
+use crate::dsp::{Decim4, OnePole, Rng, Quad};
 use crate::traction::Mode;
 use std::f64::consts::TAU;
 
@@ -67,6 +67,9 @@ pub struct Pwm {
     hp_c: OnePole,
     leak: f32,
     decim: Decim4,
+    decim_q: Decim4,
+    q_side: f32,
+    quad: Quad,
     /// Phase b and phase c ripple, for the delayed sum.
     ring: Vec<[f32; 2]>,
     at: usize,
@@ -113,6 +116,9 @@ impl Pwm {
             hp_c: OnePole::new(fs_os as f32, 30.0),
             leak: 1.0 - (TAU * 1.2 / fs_os) as f32,
             decim: Decim4::new(),
+            decim_q: Decim4::new(),
+            q_side: 0.0,
+            quad: Quad::default(),
             ring: vec![[0.0; 2]; 2048],
             at: 0,
             // 2.9 ms and 6.7 ms: about 1 m and 2.3 m of path difference.
@@ -137,8 +143,12 @@ impl Pwm {
                 _ => self.three_phase(p, dt, detune, k_flux),
             };
             self.decim.push(y);
+            self.decim_q.push(self.q_side);
         }
-        self.decim.out()
+        // d and q are the two parts of one ripple vector that turns. The length of the
+        // vector is steady, but each part alone goes up and down with the fundamental:
+        // a beat. With q a quarter cycle late, the sum has the steady level of the vector.
+        self.quad.sum(self.decim.out(), self.decim_q.out())
     }
 
     #[inline]
@@ -207,7 +217,8 @@ impl Pwm {
         let c = self.ring[(self.at + n - self.lag[1]) % n][1];
         self.at = (self.at + 1) % n;
         let all = (a + b + c) * 0.57735;
-        p.mix[0] * d + p.mix[1] * q + p.mix[2] * a + p.mix[3] * cm + p.mix[4] * all
+        self.q_side = p.mix[1] * q;
+        p.mix[0] * d + p.mix[2] * a + p.mix[3] * cm + p.mix[4] * all
     }
 
     /// DC chopper: one switch, the motor current ripple is the integral of the

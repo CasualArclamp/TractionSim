@@ -55,6 +55,15 @@ each stop to 1 %.
 - An earlier version used 1560, 1850 and 3010 Hz as fixed tones at standstill. That was not
   correct: they are squeal tones of other trains in the station.
 
+The squeal tones are not pure. The table shows the fine structure of the strong tones.
+
+| Property | Recording | Model |
+| --- | --- | --- |
+| Pitch motion (standard deviation) | 0.44 to 0.95 % | 0.47 to 0.72 % |
+| Level motion (standard deviation) | 4 to 10 dB | 6 to 12 dB |
+| Time near the top level | 17 to 73 % | 20 to 38 % |
+| Rate of the motion | Most below 30 Hz | Most below 30 Hz |
+
 ### Air (same recording)
 
 | Event | Measured |
@@ -83,9 +92,22 @@ doors. Doors are not in the model.
 
 ### Level beats
 
-The inductor recording has level beats on the haze and on the tones. A coil hears one place of
-the motor, and the poles go past it. A person does not hear these beats, because the sound is
-the sum of all phases and all motors. The model has no such beats.
+The inductor recordings have level beats on the haze and on the tones. A coil hears one place of
+the motor, and the poles go past it. A person does not hear these beats.
+
+The model had a beat at f1 on all trains with tones. The cause was a sum of two views of the
+ripple: the view of one phase, and the view that turns with the motor field. Their tones are f1
+apart. The model now uses only the view that turns with the field.
+
+| Train (inverter only, power step 2) | Old beat depth | New beat depth |
+| --- | --- | --- |
+| 1992 Tube Stock | 0.04 | 0.02 |
+| IMU 100 | 0.69 | 0.04 |
+| NGR 700 | 0.97 | 0.01 |
+| Generic GTO | 0.99 | 0.01 |
+| 1992 Tube Stock, 0 to 25 Hz f1 only | 0.6 | 0.01 |
+
+The depth is the median of the 2 to 30 Hz level change in windows of 2 s.
 
 ### Binaural recording in the saloon
 

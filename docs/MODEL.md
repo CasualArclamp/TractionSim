@@ -53,6 +53,15 @@ Two inverter groups run at the same speed and carrier. A difference gives a beat
 - Rail joints for each axle of a car: offsets 0, 2.1, 13.4, 15.5, 19.6 and 21.7 m.
 - Points at random places, wheel and rail ring modes, and flange squeal on curves.
 
+## Steady level of the inverter sound
+
+The ripple of the motor flux is a vector that turns. The model takes its two parts in the frame
+that turns with the motor field (d and q). Each part alone has a level that changes with f1.
+The model adds q a quarter cycle late to d, so the sum has the steady level of the vector.
+The tones are then at multiples of 6 times f1 around each carrier group, and at 2 fc.
+
+For dithered PWM, the model uses the sum of the three phases with different delays.
+
 ## Brakes and air
 
 Two profiles are in the model.
@@ -61,7 +70,8 @@ Two profiles are in the model.
   relay clicks. These keep the shapes of the web simulator.
 - **Measured (S7):** a train with `squeal` and `airRelease` in its data uses the measured shapes.
 
-The measured squeal is a set of sine tones at fixed frequencies. Each tone comes and goes at
+The measured squeal is a set of tones at fixed frequencies. A tone is not pure: its level and
+its pitch move at random, as narrow-band noise does. Each tone comes and goes at
 random, so each stop is different. In the last moment before the stop, the tones jump in pitch.
 The squeal occurs only while the train brakes and moves.
 
