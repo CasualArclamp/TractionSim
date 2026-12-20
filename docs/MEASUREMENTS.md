@@ -196,7 +196,10 @@ Source: the binaural saloon recording, doors open at 506 s.
 
 - The chime has two pairs of notes. Each pair is a high note, then a low note.
 - High note: 656 Hz. Low note: 548 Hz. The interval is a minor third.
-- Each note has many harmonics. Harmonic 5 is the strongest (3280 Hz and 2740 Hz).
+- Each note has many harmonics. A second recording (`s_stock_doors_opening`, from a platform, about 40 notes) gives the levels.
+- Median levels of harmonics 1 to 8: 0, -4, -7, -8, -5, -7, -13 and -15 dB. The fundamental is the strongest.
+- In the saloon recording, harmonic 5 was the strongest, but low noise hid the fundamental there.
+- A note starts in about 40 ms. The model uses a soft start of 20 ms and a soft end of 60 ms.
 - Times from the start of the door noise: 0.3 s, 0.75 s, 1.8 s and 2.3 s.
 - Note lengths: about 0.4 s, 0.8 s, 0.5 s and 0.95 s.
 

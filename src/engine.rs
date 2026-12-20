@@ -814,7 +814,9 @@ impl Engine {
                 decay = 1.0;
             }
         }
-        d.gate += (if on { decay } else { 0.0 } - d.gate) * 0.02;
+        // A chime with harmonics has a soft start and a soft end (about 20 and 60 ms).
+        let gk = if open && !harm.is_empty() { if on { 0.001 } else { 0.00035 } } else { 0.02 };
+        d.gate += (if on { decay } else { 0.0 } - d.gate) * gk;
         let mut y = 0.0;
         if d.gate > 1e-4 {
             if open && !harm.is_empty() {
@@ -824,7 +826,7 @@ impl Engine {
                 for (i, a) in harm.iter().enumerate() {
                     s += (ph * (i + 1) as f32).sin() * *a as f32;
                 }
-                y += s * d.gate * 0.035;
+                y += s * d.gate * 0.03;
             } else {
                 let a = d.osc[0].sine(hz.max(50.0), inv_fs);
                 let b = if hz2 > 0.0 { d.osc[1].sine(hz2, inv_fs) * if open { 0.6 } else { 0.18 } } else { 0.0 };
