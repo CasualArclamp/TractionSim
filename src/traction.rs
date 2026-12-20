@@ -296,10 +296,12 @@ pub fn step(preset: &Preset, st: &mut State, dt: f64) {
     };
     let bc_prev = st.bc;
     st.bc += (st.bc_target - st.bc) * (rate * dt).min(1.0);
+    // The rate comes before the snap to the target: the snap is one small step, and as
+    // a rate it is a false spike that sounds as a burst of air.
+    st.bc_rate = if dt > 0.0 { (st.bc - bc_prev) / dt } else { 0.0 };
     if (st.bc_target - st.bc).abs() < 0.0005 {
         st.bc = st.bc_target;
     }
-    st.bc_rate = if dt > 0.0 { (st.bc - bc_prev) / dt } else { 0.0 };
     st.pad_force = st.bc;
     // Retardation is pressure times pad grip. The division keeps `train.brake` as the
     // deceleration of a full service application.

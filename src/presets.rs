@@ -145,6 +145,14 @@ pub struct Mech {
     /// Fixed tones of the auxiliary converter, Hz.
     #[serde(default)]
     pub aux_tones: Vec<f64>,
+    /// Brake squeal modes of the disc and pads, each `[Hz, level]`. They do not
+    /// change with speed. Empty = the generic squeal.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub squeal: Vec<[f64; 2]>,
+    /// Brake release, from a measurement: `[highpass Hz, top Hz, level of the first
+    /// burst]`. None = the generic release with its stutter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub air_release: Option<[f64; 3]>,
     /// Blades of the motor fan. 0 = a motor with no fan of its own.
     #[serde(default = "d9")]
     pub fan_blades: f64,

@@ -55,8 +55,18 @@ Two inverter groups run at the same speed and carrier. A difference gives a beat
 
 ## Brakes and air
 
-Air release, brake squeal, the compressor and the relay clicks keep the shapes of the web
-simulator. The web simulator fitted them to recordings.
+Two profiles are in the model.
+
+- **Generic:** air release with a stutter, a squeal with one swept tone, the compressor and the
+  relay clicks. These keep the shapes of the web simulator.
+- **Measured (S7):** a train with `squeal` and `airRelease` in its data uses the measured shapes.
+
+The measured squeal is a set of sine tones at fixed frequencies. Each tone comes and goes at
+random, so each stop is different. In the last moment before the stop, the tones jump in pitch.
+The squeal occurs only while the train brakes and moves.
+
+The measured release is one burst of 0.2 s and then a jet. The jet level follows the rate of the
+cylinder pressure. The brake apply is almost silent.
 
 ## Space
 

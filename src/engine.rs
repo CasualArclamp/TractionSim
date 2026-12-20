@@ -191,6 +191,17 @@ struct Emitter {
     off: f32,
 }
 
+/// One squeal mode of a disc brake: a narrow tone that comes and goes.
+struct SqMode {
+    hz: f32,
+    level: f32,
+    osc: Osc,
+    gain: f32,
+    want: f32,
+    /// Frequency factor: slow drift, and jumps in the last moment before the stop.
+    bend: f32,
+}
+
 #[derive(Default, Clone, Copy)]
 struct Targets {
     // inverter
@@ -221,6 +232,7 @@ struct Targets {
     vent: f32,
     pad: f32,
     sq: [f32; 3],
+    sq_modal: f32,
     sq_base: f32,
     sq_jit: f32,
     sq_am: f32,
@@ -306,8 +318,12 @@ pub struct Engine {
     sq_f: [Biquad; 3],
     sq_hp: Biquad,
     sq_env: f32,
+    sq_modes: Vec<SqMode>,
+    s_sqm: Smooth,
+    vent_body: f32,
+    air_release: Option<[f32; 3]>,
     bc_prev: f32,
-    was_venting: bool,
+    vent_fired: bool,
     vent_duck: f32,
     vent_hold: f32,
     // aux
@@ -492,8 +508,12 @@ impl Engine {
             sq_f: [Biquad::default(); 3],
             sq_hp: Biquad::default(),
             sq_env: 0.0,
+            sq_modes: Vec::new(),
+            s_sqm: sm(0.03),
+            vent_body: 1.0,
+            air_release: None,
             bc_prev: 0.0,
-            was_venting: false,
+            vent_fired: false,
             vent_duck: 1.0,
             vent_hold: 0.0,
             blow_bp: bq(&|b| b.bandpass(fs, 380.0, 0.5)),
@@ -528,6 +548,26 @@ impl Engine {
     /// A new train: filters that depend only on the preset.
     pub fn apply_preset(&mut self, p: &Preset) {
         let fs = self.fs;
+        self.sq_modes = p
+            .mech
+            .squeal
+            .iter()
+            .map(|m| SqMode { hz: m[0] as f32, level: m[1] as f32, osc: Osc::default(), gain: 0.0, want: 0.5, bend: 1.0 })
+            .collect();
+        self.air_release = p.mech.air_release.map(|r| [r[0] as f32, r[1] as f32, r[2] as f32]);
+        match self.air_release {
+            Some(r) => {
+                // A bright jet: the measured release has its energy at 4 to 6.3 kHz.
+                self.vent_top.lowpass(fs, safe_hz(r[1]), 0.6);
+                self.vent_peak.peaking(fs, safe_hz((r[0] * r[1]).sqrt()), 1.2, 4.0);
+                self.vent_body = 0.0;
+            }
+            None => {
+                self.vent_top.lowpass(fs, air::VENT_TOP, 0.55);
+                self.vent_peak.peaking(fs, 2000.0, 1.5, 3.5);
+                self.vent_body = 1.0;
+            }
+        }
         let d = &p.drive;
         for g in &mut self.groups {
             g.res1.peaking(fs, safe_hz(d.res.f as f32), d.res.q as f32, d.res.g as f32);
@@ -827,20 +867,36 @@ impl Engine {
         let (bc, rate) = (st.bc as f32, st.bc_rate as f32);
         let (charging, venting) = (rate.max(0.0), (-rate).max(0.0));
         self.charge_hp.highpass(fs, safe_hz(air::CHARGE_HP_LO + air::CHARGE_HP_SPAN * bc), 0.7);
-        tg.charge = (charging * 0.36).min(0.26) * airl;
-        self.vent_hp.highpass(fs, safe_hz(air::VENT_HP_LO + air::VENT_HP_SPAN * bc.min(1.0)), air::VENT_HP_Q);
-        if venting > 0.04 && !self.was_venting {
-            self.release_stutter((venting / 0.35).min(1.0) * airl);
-            self.vent_duck = air::DUCK_FLOOR;
-            self.vent_hold = air::DUCK_HOLD;
+        // The measured train (S7) applies its brakes almost without a hiss.
+        let quiet = if self.air_release.is_some() { 0.3 } else { 1.0 };
+        tg.charge = (charging * 0.36).min(0.26) * airl * quiet;
+        if let Some(r) = self.air_release {
+            // Measured release (S7): one sharp burst of 0.2 s, then the jet falls
+            // with the cylinder pressure. No stutter.
+            self.vent_hp.highpass(fs, safe_hz(r[0]), 0.9);
+            if venting > 0.04 && !self.vent_fired {
+                // The brake also eases a little after the stop: a weaker burst.
+                let k = if st.braking { 0.45 } else { 1.0 };
+                self.hiss(0.0, r[0] * 1.15, r[0], 0.008, 0.22, 0.7, r[2] * airl * k, 0.0, Bus::Brake);
+                self.clack(0.3);
+            }
+        } else {
+            self.vent_hp.highpass(fs, safe_hz(air::VENT_HP_LO + air::VENT_HP_SPAN * bc.min(1.0)), air::VENT_HP_Q);
+            if venting > 0.04 && !self.vent_fired {
+                self.release_stutter((venting / 0.35).min(1.0) * airl);
+                self.vent_duck = air::DUCK_FLOOR;
+                self.vent_hold = air::DUCK_HOLD;
+            }
         }
-        self.was_venting = venting > 0.02;
+        // Fire one time for each release: armed again when the jet has stopped.
+        self.vent_fired = if venting > 0.04 { true } else if venting < 0.005 { false } else { self.vent_fired };
         if self.vent_hold > 0.0 {
             self.vent_hold -= dt;
         } else {
             self.vent_duck += (1.0 - self.vent_duck) * (air::DUCK_RATE * dt).min(1.0);
         }
-        tg.vent = (venting * 0.55).min(0.30) * airl * self.vent_duck;
+        let jet = if self.air_release.is_some() { 0.35 } else { 1.0 };
+        tg.vent = (venting * 0.55).min(0.30) * airl * self.vent_duck * jet;
         if self.bc_prev < 0.05 && bc >= 0.05 {
             self.clack(0.9);
         }
@@ -854,7 +910,22 @@ impl Engine {
         self.pad_bp.bandpass(fs, safe_hz(300.0 + 820.0 * (kmh / 30.0).min(1.0)), 0.8);
         tg.pad = rub * 0.26;
         self.sq_env += (st.squeal_tend as f32 - self.sq_env) * (3.2 * dt).min(1.0);
-        let amt = self.sq_env * 0.085;
+        let amt = if self.sq_modes.is_empty() { self.sq_env * 0.085 } else { 0.0 };
+        // Modal squeal (measured on the S7): fixed tones of the disc and pads. Each
+        // comes and goes, and in the last moment before the stop the pitch jumps.
+        // Only while the train brakes and moves: the recording has no squeal at a start.
+        tg.sq_modal = if st.braking && kmh > 0.05 { self.sq_env * 0.20 } else { 0.0 };
+        let last = kmh < 1.6 && kmh > 0.0;
+        for m in &mut self.sq_modes {
+            if self.rng.uni() < dt / 0.45 {
+                m.want = self.rng.range(0.15, 1.0).powi(2);
+            }
+            m.gain += (m.want - m.gain) * (9.0 * dt).min(1.0);
+            let jump = self.rng.uni() < dt / if last { 0.06 } else { 0.9 };
+            if jump {
+                m.bend = 1.0 + self.rng.range(-1.0, 1.0) * if last { 0.035 } else { 0.004 };
+            }
+        }
         let now = self.t as f32;
         let sq_base = 2180.0 + 240.0 * (1.0 - (kmh / 9.0).min(1.0));
         tg.sq_base = sq_base + 150.0 * (now * 1.7).sin();
@@ -1065,7 +1136,7 @@ impl Engine {
             let g_v = self.s_vent.tick(tg.vent);
             let mut brake = self.charge_top.tick(self.charge_hp.tick(wa)) * g_ch;
             brake += self.vent_top.tick(self.vent_peak.tick(self.vent_hp.tick(wa))) * g_v;
-            brake += self.vent_lp.tick(wa) * g_v * air::VENT_BODY_REL;
+            brake += self.vent_lp.tick(wa) * g_v * air::VENT_BODY_REL * self.vent_body;
             brake *= l_air;
             brake += self.pad_bp.tick(self.pink[0] * 2.2) * self.s_pad.tick(tg.pad);
             // Squeal: stick-slip. One mode from a sawtooth with random FM, two
@@ -1084,6 +1155,14 @@ impl Engine {
                 let am = 1.0 + self.sq_am_lp.tick(wa) * amd;
                 squeal = (self.sq_f[0].tick(saw) * g0 + self.sq_f[1].tick(n2) * g1 + self.sq_f[2].tick(n2) * g2) * am;
                 squeal = self.sq_hp.tick(squeal);
+            }
+            let g_m = self.s_sqm.tick(tg.sq_modal);
+            if g_m > 1e-6 {
+                let mut y = 0.0;
+                for m in &mut self.sq_modes {
+                    y += m.osc.sine(m.hz * m.bend, inv_fs) * m.gain * m.level;
+                }
+                squeal += y * g_m;
             }
 
             // ---- auxiliaries ----

@@ -32,7 +32,50 @@ Fixed tones at 600, 1200, 1800 and 2400 Hz are in the inductor recording only.
 - The brightest tone is at 21 times f1 (416 Hz to 1012 Hz in 4 s). The model uses 63 rotor slots
   with 3 pole pairs for this tone.
 - Sidebands at 2 * f1 distance: -7 dB (+2), -14 dB (-4), -4 to -10 dB (-6), -9 dB (-8).
-- Fixed tones at 232, 1560, 1850 and 3010 Hz at standstill.
+- A fixed tone at 232 Hz at standstill.
+
+### Friction brake (three stops in the same recording)
+
+The squeal is a set of fixed tones. They do not change with speed, and they are the same at
+each stop to 1 %.
+
+| Tone | Level |
+| --- | --- |
+| 1815 Hz | The strongest |
+| 3045 Hz | Strong |
+| 3560 Hz | Strong |
+| 1565 Hz | Middle |
+| 2260 Hz, 2740 Hz | Weak; 2740 Hz falls from 2780 Hz to 2680 Hz |
+| 4520 Hz, 5000 Hz | Weak |
+
+- The squeal starts 3 to 4 s before the stop and stops at the stop.
+- In the last 0.8 s the tones jump in pitch by some percent.
+- The squeal level (1.4 to 4 kHz) is 2.6 dB below the dither haze of a start.
+- No squeal occurs at a start.
+- An earlier version used 1560, 1850 and 3010 Hz as fixed tones at standstill. That was not
+  correct: they are squeal tones of other trains in the station.
+
+### Air (same recording)
+
+| Event | Measured |
+| --- | --- |
+| Brake apply | Almost no hiss: less than -24 dB relative to the haze at 5 to 9 kHz |
+| Brake release, burst | 0.2 s, energy at 4 to 6.3 kHz (+20 to +24 dB above the background), -13.9 dB relative to the haze |
+| Brake release, jet | A dip after the burst, then a jet that rises in 0.5 s and falls slowly for 1.5 s or more, -16.6 dB |
+| Burst at the stop | 0.4 s, at 2 kHz and at 4 to 5 kHz. Not in the model |
+
+The release has no stutter. The release occurs 2.8 s before the train moves.
+
+A noise of 2.5 s occurs 3 to 5 s after each stop, from 300 Hz to 5 kHz. It is probably the
+doors. Doors are not in the model.
+
+![A stop and a start of the S7 in the model](s7-stop.png)
+
+### Level beats
+
+The inductor recording has level beats on the haze and on the tones. A coil hears one place of
+the motor, and the poles go past it. A person does not hear these beats, because the sound is
+the sum of all phases and all motors. The model has no such beats.
 
 ### Binaural recording in the saloon
 
