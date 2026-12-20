@@ -74,6 +74,11 @@ Each tone has its own start
 time, a slow drift of level and pitch, and sometimes a fall in pitch at its start. The squeal
 occurs below 11 km/h, only while the train brakes with the friction brake.
 
+The 1992, 1995 and 1996 Tube Stock release their air in pulses (data item `airPulse`: pressure
+step and level). The valve lets the cylinder pressure fall in steps, and each step is one burst
+of 55 to 85 ms. The pressure falls more slowly near the end, so the gaps grow from 150 ms to
+about 750 ms. No recording was available for this sound; the values are estimates.
+
 In the last moment of a stop, the measured profile adds a harsh squeal chirp, a burst of air,
 and valve ticks.
 

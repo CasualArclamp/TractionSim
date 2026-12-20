@@ -149,6 +149,10 @@ pub struct Mech {
     /// change with speed. Empty = the generic squeal.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub squeal: Vec<[f64; 2]>,
+    /// Air release in short pulses, as on Tube stock: `[pressure step, level]`. The valve lets
+    /// the cylinder pressure fall in steps, and each step is one short burst of air.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub air_pulse: Option<[f64; 2]>,
     /// Roughness of the squeal tones, 0 (clean tones) to 1 (narrow-band noise).
     #[serde(default = "d05")]
     pub squeal_mod: f64,

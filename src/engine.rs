@@ -358,6 +358,9 @@ pub struct Engine {
     bc_prev: f32,
     vent_fired: bool,
     sq_on: bool,
+    air_pulse: Option<[f32; 2]>,
+    pulse_ref: f32,
+    pulse_wait: f32,
     sq_mod: f32,
     was_moving: bool,
     hiss_top: Option<f32>,
@@ -553,6 +556,9 @@ impl Engine {
             bc_prev: 0.0,
             vent_fired: false,
             sq_on: false,
+            air_pulse: None,
+            pulse_ref: 0.0,
+            pulse_wait: 0.0,
             sq_mod: 0.5,
             was_moving: false,
             hiss_top: None,
@@ -597,6 +603,7 @@ impl Engine {
             .iter()
             .map(|m| SqMode { hz: m[0] as f32, level: m[1] as f32, osc: Osc::default(), gain: 0.0, want: 0.5, bend: 1.0, wander: Wander::default(), rough: Wander::default(), delay: 0.0, hook: 0.0 })
             .collect();
+        self.air_pulse = p.mech.air_pulse.map(|r| [r[0] as f32, r[1] as f32]);
         self.air_release = p.mech.air_release.map(|r| [r[0] as f32, r[1] as f32, r[2] as f32]);
         match self.air_release {
             Some(r) => {
@@ -955,7 +962,23 @@ impl Engine {
         // The measured train (S7) applies its brakes almost without a hiss.
         let quiet = if self.air_release.is_some() { 0.3 } else { 1.0 };
         tg.charge = (charging * 0.36).min(0.26) * airl * quiet;
-        if let Some(r) = self.air_release {
+        self.pulse_wait -= dt;
+        if let Some(pu) = self.air_pulse {
+            // Release in pulses: one short burst each time the pressure has fallen by one
+            // step. The pressure falls more slowly near the end, so the pulses do also.
+            self.vent_hp.highpass(fs, safe_hz(3000.0), 0.9);
+            if bc > self.pulse_ref {
+                self.pulse_ref = bc;
+            } else if self.pulse_ref - bc >= pu[0] && self.pulse_wait <= 0.0 && bc > 0.02 {
+                self.pulse_ref = bc;
+                self.pulse_wait = 0.085;
+                let dur = self.rng.range(0.055, 0.085);
+                let lvl = pu[1] * airl * self.rng.range(0.8, 1.1) * (0.55 + 0.9 * bc).min(1.0);
+                self.hiss_top = Some(9000.0);
+                self.hiss(0.0, 3600.0, 2600.0, 0.003, dur, 0.55, lvl, 0.0, Bus::Brake);
+                self.click(0.0, 3.0, 5200.0, 1.2, lvl * 0.25, Bus::Brake);
+            }
+        } else if let Some(r) = self.air_release {
             // Measured release (S7): one sharp burst of 0.2 s, then the jet falls
             // with the cylinder pressure. No stutter.
             self.vent_hp.highpass(fs, safe_hz(r[0]), 0.9);
@@ -985,7 +1008,7 @@ impl Engine {
         } else {
             self.vent_duck += (1.0 - self.vent_duck) * (air::DUCK_RATE * dt).min(1.0);
         }
-        let jet = if self.air_release.is_some() { 0.35 } else { 1.0 };
+        let jet = if self.air_pulse.is_some() { 0.0 } else if self.air_release.is_some() { 0.35 } else { 1.0 };
         tg.vent = (venting * 0.55).min(0.30) * airl * self.vent_duck * jet;
         if self.bc_prev < 0.05 && bc >= 0.05 {
             self.clack(0.9);
