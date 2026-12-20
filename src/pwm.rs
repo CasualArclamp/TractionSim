@@ -44,7 +44,9 @@ pub struct PwmIn {
     /// Output frequency at which the drive reaches full voltage.
     pub f_base: f32,
     /// Mix of the four ripple components.
-    pub mix: [f32; 4],
+    /// Weights: d, q, phase a, common mode, and the sum of the three phases with
+    /// a different delay each (steady level, used for the dither haze).
+    pub mix: [f32; 5],
 }
 
 pub struct Pwm {
@@ -65,6 +67,10 @@ pub struct Pwm {
     hp_c: OnePole,
     leak: f32,
     decim: Decim4,
+    /// Phase b and phase c ripple, for the delayed sum.
+    ring: Vec<[f32; 2]>,
+    at: usize,
+    lag: [usize; 2],
 }
 
 #[inline]
@@ -107,6 +113,10 @@ impl Pwm {
             hp_c: OnePole::new(fs_os as f32, 30.0),
             leak: 1.0 - (TAU * 1.2 / fs_os) as f32,
             decim: Decim4::new(),
+            ring: vec![[0.0; 2]; 2048],
+            at: 0,
+            // 2.9 ms and 6.7 ms: about 1 m and 2.3 m of path difference.
+            lag: [((0.0029 * fs_os) as usize).min(2047), ((0.0067 * fs_os) as usize).min(2047)],
         }
     }
 
@@ -186,7 +196,18 @@ impl Pwm {
         // Back to the fixed frame for the ripple of phase a.
         let a = d * c0 - q * s0;
         let cm = self.hp_c.hp(self.cm);
-        p.mix[0] * d + p.mix[1] * q + p.mix[2] * a + p.mix[3] * cm
+        // One phase alone has a level that goes up and down two times in each cycle of
+        // the fundamental. With noise-like (dithered) ripple that is a beat. The motors
+        // radiate all three phases from different places, so the sum is steady: the
+        // three phases get different delays, and then their powers add.
+        let beta = d * s0 + q * c0;
+        self.ring[self.at] = [-0.5 * a + 0.8660254 * beta, -0.5 * a - 0.8660254 * beta];
+        let n = self.ring.len();
+        let b = self.ring[(self.at + n - self.lag[0]) % n][0];
+        let c = self.ring[(self.at + n - self.lag[1]) % n][1];
+        self.at = (self.at + 1) % n;
+        let all = (a + b + c) * 0.57735;
+        p.mix[0] * d + p.mix[1] * q + p.mix[2] * a + p.mix[3] * cm + p.mix[4] * all
     }
 
     /// DC chopper: one switch, the motor current ripple is the integral of the
@@ -240,7 +261,7 @@ mod tests {
     }
 
     fn input(mode: Mode, f1: f32, fc: f32, n: u32, m: f32) -> PwmIn {
-        PwmIn { f1, fc, mode, n, m, depth: 0.0, duty: 0.5, f_base: 60.0, mix: [0.0, 0.0, 1.0, 0.0] }
+        PwmIn { f1, fc, mode, n, m, depth: 0.0, duty: 0.5, f_base: 60.0, mix: [0.0, 0.0, 1.0, 0.0, 0.0] }
     }
 
     /// Phase ripple of asynchronous sine PWM: `fc +/- 2 f1` and `2 fc +/- f1` are
@@ -277,7 +298,7 @@ mod tests {
     fn torque_ripple_is_at_six_f1() {
         let f1 = 100.0;
         let mut p = input(Mode::OnePulse, f1, f1, 1, 1.0);
-        p.mix = [0.0, 1.0, 0.0, 0.0];
+        p.mix = [0.0, 1.0, 0.0, 0.0, 0.0];
         let (s, hz) = spectrum(p, 2.0);
         let at = |h: f32| peak_near(&s, hz, h * f1, 2.0);
         assert!(at(6.0) > 20.0 * at(5.0) && at(12.0) > 10.0 * at(11.0));

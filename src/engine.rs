@@ -691,7 +691,8 @@ impl Engine {
             duty: st.duty as f32,
             f_base,
             // Flux ripple (radial force), torque ripple, phase ripple, common mode.
-            mix: [0.55, 0.45, 0.50, 0.015],
+            // The dither haze uses the steady sum of the three phases.
+            mix: if mode == PulseMode::Rand { [0.0, 0.0, 0.0, 0.015, 1.1] } else { [0.55, 0.45, 0.50, 0.015, 0.0] },
         });
         // Ripple is in proportion to the voltage at low modulation index, and a real
         // drive is not that quiet at a start: the motor current is at its largest

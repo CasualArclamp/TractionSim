@@ -34,6 +34,9 @@ necessary. Six-step operation is the same model with `M` above 1.
 - Randomised PWM: each half carrier period gets a new random rate.
 - Chopper: one phase leg with a duty cycle.
 
+For the dither haze, the sound is the sum of the three phase ripples with a different delay
+each. One phase alone has a level that beats at two times `f1`. The sum is steady.
+
 Two inverter groups run with a speed ratio of 1.0037. This gives slow beats and a stereo image.
 
 ## Motor tones (`engine.rs`)

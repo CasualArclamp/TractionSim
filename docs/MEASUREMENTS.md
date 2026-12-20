@@ -50,10 +50,44 @@ Fixed tones at 600, 1200, 1800 and 2400 Hz are in the inductor recording only.
 | IMU100 / SMU200 | `WMaqreDDyoI` | 400 Hz, flat, groups at 800, 1200, 1600 Hz | 400 Hz |
 | IMU120-160 / SMU220-260 | `IKj_sotr9FE` | 550 Hz | 551 Hz |
 
+## Queensland Rail NGR700 (YouTube `WHIkpnqQOsw`)
+
+| f1 | Mode | Evidence |
+| --- | --- | --- |
+| 0 to 50 Hz | Asynchronous, 500 Hz | Groups at each 500 Hz; the 1000 Hz group is the strongest |
+| 50 to 53 Hz | 21-pulse (not sure) | A short step; lines at 41 and 43 times f1 |
+| 53 to 58.5 Hz | 15-pulse | Lines at 11, 13, 17, 19, 29, 31, 41, 43, 47 |
+| 58.5 to 64.5 Hz | 9-pulse | Lines at 5, 7, 11, 13, 17, 19, 23, 25, 29, 31 |
+| 64.5 to 69 Hz | A low-pulse step, 3-pulse in the model | Lines at 11, 13 and 17 are the strongest |
+| above 69 Hz | One-pulse | The line at 5 times f1 is the strongest |
+
+The web simulator had all these steps at half the measured f1 (25 to 31.8 Hz).
+
+The drive possibly uses optimised pulse patterns in the short steps. The model uses
+sine-triangle patterns, so the line levels in these steps are not exact.
+
+## Toronto Rocket (YouTube `LE-qm1HE2go` and `KOgRgYGdis4`)
+
+The two recordings agree.
+
+| f1 | Mode | Evidence |
+| --- | --- | --- |
+| 0 to 46 Hz | Asynchronous, 970 Hz | Groups at 970, 1940, 2910, 3880 Hz and up |
+| 46 to 50 Hz | 15-pulse | Lines at 11, 13, 17, 19, 29, 31 |
+| 50 to 59 Hz | 9-pulse (not sure) | Lines at 13 and 19 are the strongest |
+| 59 to 70 Hz | A low-pulse step, 5-pulse in the model | Lines at 5, 13, 19, 25 |
+| above 70 Hz | One-pulse | Lines at 5, 7, 11, 13, 17, 19 only |
+
+The web simulator had a 2909 Hz carrier. That value is the third carrier group. The carrier is
+970 Hz. The drive goes back to 970 Hz at about the same f1 when the train brakes.
+
+Fixed tones at 180, 360, 1800 and 2160 Hz are in the inductor recordings. The model does not
+use them, because no sound recording of this train was available.
+
 ## Not measured again
 
-The other trains keep the values of the web simulator. The NGR700 and Toronto Rocket inductor
-recordings are in `samples\`, but this work did not analyse them.
+The 1992, 1995 and 1996 Tube Stock and the three generic trains keep the values of the web
+simulator.
 
 ## Sources
 

@@ -547,7 +547,7 @@
     "name": "NGR 700",
     "operator": "Queensland Rail — New Generation Rollingstock",
     "device": "IGBT-VVVF",
-    "blurb": "MEASURED. Bombardier (now Alstom) MITRAC, in service since 2017, and it does the same thing as its Queensland stablemates: a flat 500 Hz carrier held right through. The even carrier groups dominate hard here — 2 x fc runs 16 dB above the carrier itself — so what you hear is really the 1 kHz group rather than the 500 Hz one.",
+    "blurb": "Bombardier (now Alstom) MITRAC, in service since 2017, fitted to an inductor recording. It holds a flat 500 Hz carrier to f1 = 50 Hz. The even carrier groups are the strong ones, so you hear the 1 kHz group more than the 500 Hz group. Then it goes down through four short synchronous steps and is in one-pulse above 69 Hz.",
     "train": {
       "wheel": 0.86,
       "gear": 4.0,
@@ -571,7 +571,7 @@
       },
       "async": [
         {
-          "upTo": 25,
+          "upTo": 50,
           "fc": [
             500,
             500
@@ -581,15 +581,19 @@
       "sync": [
         {
           "N": 21,
-          "upTo": 27.5
+          "upTo": 53
         },
         {
           "N": 15,
-          "upTo": 29.5
+          "upTo": 58.5
+        },
+        {
+          "N": 9,
+          "upTo": 64.5
         },
         {
           "N": 3,
-          "upTo": 31.8
+          "upTo": 69
         },
         {
           "N": 1,
@@ -628,7 +632,7 @@
     "name": "Toronto Rocket",
     "operator": "Toronto Transit Commission — Line 1 / Line 2",
     "device": "IGBT-VVVF",
-    "blurb": "Bombardier MITRAC IGBT, the same drive family as the S7 Stock — and the proof that a family name tells you very little. Where the S7 dithers its carrier into a rush of noise, this one holds a hard, clean 2909 Hz tone and stays asynchronous for the whole platform-to-platform sprint. The highest carrier here by a wide margin, so the sidebands sit right at the top of hearing and the whole thing glitters rather than growls.",
+    "blurb": "Bombardier MITRAC IGBT, the same drive family as the S7 Stock, fitted to two inductor recordings. Where the S7 dithers its carrier into a rush of noise, this one holds a clean 970 Hz carrier with strong groups at 1940 and 2910 Hz. At f1 = 46 Hz it locks to 15-pulse, and it is in one-pulse above 70 Hz.",
     "train": {
       "wheel": 0.71,
       "gear": 6.0,
@@ -653,41 +657,33 @@
       "rand": {
         "upTo": 0,
         "fc": [
-          2909,
-          2909
+          970,
+          970
         ],
         "depth": 0,
         "level": 1
       },
       "async": [
         {
-          "upTo": 75,
+          "upTo": 46,
           "fc": [
-            2909,
-            2909
+            970,
+            970
           ]
         }
       ],
       "sync": [
         {
-          "N": 27,
-          "upTo": 88
-        },
-        {
-          "N": 21,
-          "upTo": 100
-        },
-        {
           "N": 15,
-          "upTo": 112
+          "upTo": 50
         },
         {
           "N": 9,
-          "upTo": 122
+          "upTo": 59
         },
         {
-          "N": 3,
-          "upTo": 128
+          "N": 5,
+          "upTo": 70
         },
         {
           "N": 1,
