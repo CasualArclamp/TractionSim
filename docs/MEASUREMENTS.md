@@ -228,3 +228,21 @@ The rolling noise in the saloon and in the cab is 13 dB lower at the mixer input
 The output compressor (ratio 3.4) decreases this difference to about 4 dB at the output.
 The tunnel adds about 1 dB in the saloon.
 This level is a choice by ear. In the recording, the noise at speed is about 21 dB above the haze of a start.
+
+## Queensland Rail door sounds
+
+Sources: five YouTube recordings in `samples\qr_doors_*` (a compilation with 15 train types, NGR 738, SMU 220 inside, SMU 222 outside, EMU).
+
+| Train | Notes before the announcement | Close beeps |
+| --- | --- | --- |
+| IMU 100 | 680 Hz, 0.6 s | 2924 Hz, period 500 ms, about 5 s |
+| SMU 200 | 891 Hz, then 750 Hz | 2889 Hz, period 510 ms |
+| IMU 120 / SMU 220 | 797 Hz for 0.15 s, then 668 Hz for 0.65 s | 2924 to 2990 Hz, period 500 to 515 ms, about 5 s |
+| NGR 700 | 809 Hz for 0.17 s, then 668 Hz for 0.63 s | 3709 Hz, period about 200 ms, 4.4 s |
+
+- The beep length is not exact: 90 to 250 ms for the older trains, about 100 ms for the NGR.
+- The older trains have air-operated doors: a hiss starts with the door motion (SMU 220).
+- The model has no voice. The real trains say "Doors closing, please stand clear" between the notes and the beeps; the model has a pause of 0.5 s there.
+- The harmonics of the notes are an estimate. No recording gave a door open chime for these trains.
+
+The preset item `doors.intro` holds the notes before the beeps.

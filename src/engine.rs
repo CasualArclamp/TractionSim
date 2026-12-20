@@ -770,9 +770,9 @@ impl Engine {
     fn door_slide_start(&self, open: bool) -> f32 {
         match (&self.door_cfg, open) {
             // The S7 chime starts 0.3 s after the doors (measured).
-            (Some(c), true) if !c.harm.is_empty() => 0.0,
+            (Some(c), true) if !c.harm.is_empty() && !c.open.is_empty() => 0.0,
             (_, true) => 0.25,
-            (Some(c), false) => c.close[3] as f32 + 0.15,
+            (Some(c), false) => c.intro.iter().map(|n| n[2] as f32).sum::<f32>() + c.close[3] as f32 + 0.15,
             (None, false) => 0.3,
         }
     }
@@ -792,10 +792,12 @@ impl Engine {
         let (mut on, mut hz, mut hz2, mut decay) = (false, 0.0f32, 0.0f32, 1.0f32);
         let mut chime_len = 0.0f32;
         let mut harm: &[f64] = &[];
+        let mut rich = false;
         if let Some(c) = &self.door_cfg {
             if open {
                 let mut t0 = if c.harm.is_empty() { 0.0 } else { 0.3 };
                 harm = &c.harm;
+                rich = !harm.is_empty();
                 chime_len = t0 + c.open.iter().map(|n| n[2] as f32).sum::<f32>();
                 for n in &c.open {
                     let len = n[2] as f32;
@@ -807,19 +809,35 @@ impl Engine {
                     }
                     t0 += len;
                 }
-            } else if t < c.close[3] as f32 && c.close[0] > 0.0 {
-                on = (t * 1000.0) % (c.close[1].max(1.0) as f32) < c.close[2] as f32;
+            } else {
+                // Intro notes (for example the two notes before the announcement).
+                let mut t0 = 0.0;
+                for n in &c.intro {
+                    let len = n[2] as f32;
+                    if t >= t0 && t < t0 + len && n[0] > 0.0 {
+                        on = true;
+                        rich = !c.harm.is_empty();
+                        harm = &c.harm;
+                        hz = n[0] as f32;
+                        decay = (-(t - t0) * 1.5).exp();
+                    }
+                    t0 += len;
+                }
+                let tb = t - t0;
+                if tb >= 0.0 && tb < c.close[3] as f32 && c.close[0] > 0.0 {
+                on = (tb * 1000.0) % (c.close[1].max(1.0) as f32) < c.close[2] as f32;
                 hz = c.close[0] as f32;
                 hz2 = hz * 1.5;
                 decay = 1.0;
+                }
             }
         }
         // A chime with harmonics has a soft start and a soft end (about 20 and 60 ms).
-        let gk = if open && !harm.is_empty() { if on { 0.001 } else { 0.00035 } } else { 0.02 };
+        let gk = if rich { if on { 0.001 } else { 0.00035 } } else { 0.02 };
         d.gate += (if on { decay } else { 0.0 } - d.gate) * gk;
         let mut y = 0.0;
         if d.gate > 1e-4 {
-            if open && !harm.is_empty() {
+            if rich {
                 // A note with harmonics, as from the saloon loudspeakers.
                 let ph = TAU * d.osc[0].advance(hz.max(50.0), inv_fs);
                 let mut s = 0.0;
