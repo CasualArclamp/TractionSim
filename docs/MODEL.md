@@ -67,7 +67,10 @@ For dithered PWM, the model uses the sum of the three phases with different dela
 All built-in trains use the measured profile: the data items `squeal` and `airRelease`. A train
 without these items gets the generic profile of the web simulator.
 
-The measured squeal is a set of clean tones at fixed frequencies. Each tone has its own start
+The measured squeal is a set of tones at fixed frequencies. A part of each tone is narrow-band
+noise, so its level and pitch also move fast. `Squeal modulation` in the drive editor sets this
+part: 0 gives clean tones, 1 gives mostly noise, and 0.5 is the default.
+Each tone has its own start
 time, a slow drift of level and pitch, and sometimes a fall in pitch at its start. The squeal
 occurs below 11 km/h, only while the train brakes with the friction brake.
 

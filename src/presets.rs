@@ -149,6 +149,9 @@ pub struct Mech {
     /// change with speed. Empty = the generic squeal.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub squeal: Vec<[f64; 2]>,
+    /// Roughness of the squeal tones, 0 (clean tones) to 1 (narrow-band noise).
+    #[serde(default = "d05")]
+    pub squeal_mod: f64,
     /// Brake release, from a measurement: `[highpass Hz, top Hz, level of the first
     /// burst]`. None = the generic release with its stutter.
     #[serde(default, skip_serializing_if = "Option::is_none")]

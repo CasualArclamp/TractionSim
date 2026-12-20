@@ -809,6 +809,7 @@ impl App {
             ch |= num(ui, "Gear level", &mut e.mech.gear_level, 0.0..=2.0, 0.01);
             ch |= num(ui, "Gear resonance Hz", &mut e.mech.gear_res, 300.0..=5000.0, 5.0);
             ch |= num(ui, "Gear modulation", &mut e.mech.gear_mod, 0.0..=1.0, 0.01);
+            ch |= num(ui, "Squeal modulation", &mut e.mech.squeal_mod, 0.0..=1.0, 0.01);
             ch |= num(ui, "Rolling level", &mut e.mech.roll_level, 0.0..=3.0, 0.01);
             ch |= num(ui, "Rail length m", &mut e.mech.joint_len, 6.0..=40.0, 0.1);
             ch |= num(ui, "Rumble", &mut e.mech.rumble, 0.0..=3.0, 0.01);

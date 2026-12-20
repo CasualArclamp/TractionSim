@@ -62,7 +62,9 @@ tones start high and fall to their pitch in 0.3 s.
 The inverter haze stops 3 to 5 s before the stop, when the friction brake replaces the electric
 brake. The S7 data now has a brake blend from 15 to 10 km/h for this.
 
-An earlier version made the tones from narrow-band noise. That was wrong: it sounded like hiss.
+With clean tones only, the squeal sounded like moving carriers. The model now adds a part of
+narrow-band noise to each tone. At the default setting the model has a pitch motion of 0.42 to
+0.58 % and a level motion of 5 to 7 dB. The recording has 0.44 to 0.95 % and 4 to 10 dB.
 
 ### Air (same recording)
 

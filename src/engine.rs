@@ -211,10 +211,12 @@ struct Chirp {
 
 /// Rate of the slow drift of a squeal tone, Hz.
 const SQ_DRIFT_HZ: f32 = 4.0;
+/// Bandwidth of the rough part of a squeal tone, as a fraction of its frequency.
+const SQ_ROUGH_BW: f32 = 0.005;
 /// The squeal starts below this speed, km/h.
 const SQ_KMH: f32 = 11.0;
 /// Level of the squeal tones.
-const SQ_LEVEL: f32 = 0.052;
+const SQ_LEVEL: f32 = 0.065;
 
 /// One squeal mode of a disc brake: a narrow tone that comes and goes.
 struct SqMode {
@@ -226,6 +228,7 @@ struct SqMode {
     /// Frequency factor: slow drift, and jumps in the last moment before the stop.
     bend: f32,
     wander: Wander,
+    rough: Wander,
     /// Seconds until this tone starts, counted from the start of the squeal.
     delay: f32,
     /// Extra pitch at the start of the tone, as a fraction. It falls to zero.
@@ -355,6 +358,7 @@ pub struct Engine {
     bc_prev: f32,
     vent_fired: bool,
     sq_on: bool,
+    sq_mod: f32,
     was_moving: bool,
     hiss_top: Option<f32>,
     stop_chirp: [Chirp; 3],
@@ -549,6 +553,7 @@ impl Engine {
             bc_prev: 0.0,
             vent_fired: false,
             sq_on: false,
+            sq_mod: 0.5,
             was_moving: false,
             hiss_top: None,
             stop_chirp: [Chirp::default(); 3],
@@ -590,7 +595,7 @@ impl Engine {
             .mech
             .squeal
             .iter()
-            .map(|m| SqMode { hz: m[0] as f32, level: m[1] as f32, osc: Osc::default(), gain: 0.0, want: 0.5, bend: 1.0, wander: Wander::default(), delay: 0.0, hook: 0.0 })
+            .map(|m| SqMode { hz: m[0] as f32, level: m[1] as f32, osc: Osc::default(), gain: 0.0, want: 0.5, bend: 1.0, wander: Wander::default(), rough: Wander::default(), delay: 0.0, hook: 0.0 })
             .collect();
         self.air_release = p.mech.air_release.map(|r| [r[0] as f32, r[1] as f32, r[2] as f32]);
         match self.air_release {
@@ -868,6 +873,7 @@ impl Engine {
             tg.mesh_gain[i] = gl * W[i] * roll * (0.30 + 0.70 * load);
         }
         let md = mech.gear_mod as f32;
+        self.sq_mod = (mech.squeal_mod as f32).clamp(0.0, 1.0);
         tg.pinion_depth = md * 0.62 * spd;
         tg.axle_depth = md * 0.30 * spd;
         tg.rattle_gain = gl * 0.55 * spd * (1.0 - load * 1.35).max(0.0);
@@ -1265,7 +1271,17 @@ impl Engine {
                     // A real tone is clean, but its level and pitch drift slowly.
                     let (wi, wq) = m.wander.tick(&mut self.rng, std::f32::consts::TAU * SQ_DRIFT_HZ * inv_fs);
                     let hz = m.hz * m.bend * (1.0 + m.hook + 0.004 * wq);
-                    y += m.osc.sine(hz, inv_fs) * (0.8 + 0.4 * wi).max(0.0) * m.gain * m.level;
+                    // Roughness: a part of the tone is narrow-band noise, so the level
+                    // and the pitch also move fast. `sq_mod` sets how much.
+                    let k = self.sq_mod;
+                    let (fi, fq) = m.rough.tick(&mut self.rng, (std::f32::consts::TAU * hz * SQ_ROUGH_BW * inv_fs).min(0.5));
+                    let ph = std::f32::consts::TAU * m.osc.advance(hz, inv_fs);
+                    let (s, c) = ph.sin_cos();
+                    let steady = (1.0 - 0.6 * k) * (0.8 + 0.4 * wi).max(0.0);
+                    let tone = (steady + 0.8 * k * fi) * s + 0.8 * k * fq * c;
+                    // The pads do not move as a sine: weak harmonics 2 and 3.
+                    let harm = (0.10 * (2.0 * ph).sin() + 0.04 * (3.0 * ph).sin()) * steady;
+                    y += (tone + harm) * m.gain * m.level;
                 }
                 squeal += y * g_m;
             }
