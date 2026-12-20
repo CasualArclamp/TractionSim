@@ -1,0 +1,964 @@
+[
+  {
+    "id": "lu1992",
+    "name": "1992 Tube Stock",
+    "operator": "London Underground — Central / Waterloo & City",
+    "device": "GTO-VVVF",
+    "blurb": "Brush / ABB GTO inverter. A ramped asynchronous carrier off the mark, then a fast run down through the synchronous pulse modes — all of it over inside the first 40 km/h — before it settles into the one-pulse roar.",
+    "train": {
+      "wheel": 0.66,
+      "gear": 6.0,
+      "poles": 2,
+      "vmax": 100,
+      "accel": 1.3,
+      "brake": 1.25,
+      "ramp": 1.15,
+      "blendLo": 4,
+      "blendHi": 11,
+      "muComp": 0.62
+    },
+    "drive": {
+      "slip": 2.4,
+      "level": 1.0,
+      "brakeHold": {
+        "fc": 0,
+        "belowF1": 0,
+        "cutKmh": 1.5,
+        "both": false
+      },
+      "async": [
+        {
+          "upTo": 6,
+          "fc": [
+            175,
+            355
+          ]
+        },
+        {
+          "upTo": 22,
+          "fc": [
+            355,
+            445
+          ]
+        }
+      ],
+      "sync": [
+        {
+          "N": 15,
+          "upTo": 30
+        },
+        {
+          "N": 9,
+          "upTo": 42
+        },
+        {
+          "N": 5,
+          "upTo": 52
+        },
+        {
+          "N": 3,
+          "upTo": 60
+        },
+        {
+          "N": 1,
+          "upTo": 1000000000.0
+        }
+      ],
+      "res": {
+        "f": 780,
+        "q": 1.1,
+        "g": 5.0
+      },
+      "bright": 1.0,
+      "rand": {
+        "upTo": 0,
+        "fc": [
+          900,
+          1200
+        ],
+        "depth": 0,
+        "level": 1
+      }
+    },
+    "mech": {
+      "teeth": 23,
+      "gearLevel": 0.42,
+      "rollLevel": 0.9,
+      "jointLen": 18.3,
+      "rumble": 1.15,
+      "airLevel": 1.05,
+      "gearRes": 1750,
+      "gearMod": 0.52
+    }
+  },
+  {
+    "id": "lu1996",
+    "name": "1996 Tube Stock",
+    "operator": "London Underground — Jubilee",
+    "device": "GTO-VVVF",
+    "blurb": "GEC-Alsthom GTO drive. A higher, smoother carrier than the 1992 stock and a longer asynchronous section, so the sweep off the platform is one continuous rise before the pulse modes bite.",
+    "train": {
+      "wheel": 0.66,
+      "gear": 5.7,
+      "poles": 2,
+      "vmax": 100,
+      "accel": 1.2,
+      "brake": 1.2,
+      "ramp": 1.12,
+      "blendLo": 4,
+      "blendHi": 11,
+      "muComp": 0.66
+    },
+    "drive": {
+      "slip": 2.1,
+      "level": 0.95,
+      "brakeHold": {
+        "fc": 0,
+        "belowF1": 0,
+        "cutKmh": 1.5,
+        "both": false
+      },
+      "async": [
+        {
+          "upTo": 4,
+          "fc": [
+            240,
+            430
+          ]
+        },
+        {
+          "upTo": 14,
+          "fc": [
+            430,
+            620
+          ]
+        },
+        {
+          "upTo": 27,
+          "fc": [
+            620,
+            640
+          ]
+        }
+      ],
+      "sync": [
+        {
+          "N": 15,
+          "upTo": 36
+        },
+        {
+          "N": 9,
+          "upTo": 48
+        },
+        {
+          "N": 5,
+          "upTo": 58
+        },
+        {
+          "N": 3,
+          "upTo": 66
+        },
+        {
+          "N": 1,
+          "upTo": 1000000000.0
+        }
+      ],
+      "res": {
+        "f": 950,
+        "q": 1.3,
+        "g": 5.5
+      },
+      "bright": 1.15,
+      "rand": {
+        "upTo": 0,
+        "fc": [
+          900,
+          1200
+        ],
+        "depth": 0,
+        "level": 1
+      }
+    },
+    "mech": {
+      "teeth": 21,
+      "gearLevel": 0.38,
+      "rollLevel": 0.88,
+      "jointLen": 18.3,
+      "rumble": 1.1,
+      "airLevel": 1.0,
+      "gearRes": 1700,
+      "gearMod": 0.48
+    }
+  },
+  {
+    "id": "lu1995",
+    "name": "1995 Tube Stock",
+    "operator": "London Underground — Northern",
+    "device": "GTO-VVVF",
+    "blurb": "Alstom ONIX-family GTO. It steps up through flat asynchronous carriers before locking, giving the recognisable staged \"hum, then whine\" start rather than a single sweep.",
+    "train": {
+      "wheel": 0.66,
+      "gear": 6.2,
+      "poles": 2,
+      "vmax": 100,
+      "accel": 1.25,
+      "brake": 1.2,
+      "ramp": 1.15,
+      "blendLo": 4,
+      "blendHi": 11,
+      "muComp": 0.64
+    },
+    "drive": {
+      "slip": 2.3,
+      "level": 0.98,
+      "brakeHold": {
+        "fc": 0,
+        "belowF1": 0,
+        "cutKmh": 1.5,
+        "both": false
+      },
+      "async": [
+        {
+          "upTo": 9,
+          "fc": [
+            300,
+            300
+          ]
+        },
+        {
+          "upTo": 19,
+          "fc": [
+            520,
+            520
+          ]
+        },
+        {
+          "upTo": 26,
+          "fc": [
+            700,
+            700
+          ]
+        }
+      ],
+      "sync": [
+        {
+          "N": 15,
+          "upTo": 33
+        },
+        {
+          "N": 9,
+          "upTo": 45
+        },
+        {
+          "N": 7,
+          "upTo": 54
+        },
+        {
+          "N": 5,
+          "upTo": 61
+        },
+        {
+          "N": 3,
+          "upTo": 68
+        },
+        {
+          "N": 1,
+          "upTo": 1000000000.0
+        }
+      ],
+      "res": {
+        "f": 840,
+        "q": 1.2,
+        "g": 5.0
+      },
+      "bright": 1.05,
+      "rand": {
+        "upTo": 0,
+        "fc": [
+          900,
+          1200
+        ],
+        "depth": 0,
+        "level": 1
+      }
+    },
+    "mech": {
+      "teeth": 22,
+      "gearLevel": 0.4,
+      "rollLevel": 0.9,
+      "jointLen": 18.3,
+      "rumble": 1.12,
+      "airLevel": 1.05,
+      "gearRes": 1720,
+      "gearMod": 0.5
+    }
+  },
+  {
+    "id": "lus7",
+    "name": "S7 Stock",
+    "operator": "London Underground — sub-surface lines",
+    "device": "IGBT-VVVF (randomised)",
+    "blurb": "Bombardier Movia with a MITRAC IGBT drive, fitted to an inductor recording and to two sound recordings. Off the mark it does not whine: the carrier is dithered pulse to pulse around a fixed 1008 Hz, and the switching energy becomes two bands of rushing noise. The upper band, at 2 kHz, is the loud one. At f1 = 48 Hz (about 20 km/h) the dither stops dead and the drive locks to 15-pulse, with a bright pair of tones at 29 and 31 times f1. It goes to 9-pulse at 67 Hz and to one-pulse above 80 Hz.",
+    "train": {
+      "wheel": 0.79,
+      "gear": 6.9,
+      "poles": 3,
+      "vmax": 100,
+      "accel": 1.3,
+      "brake": 1.25,
+      "ramp": 1.05,
+      "blendLo": 3,
+      "blendHi": 10,
+      "muComp": 0.8
+    },
+    "drive": {
+      "slip": 1.8,
+      "level": 0.62,
+      "brakeHold": {
+        "fc": 0,
+        "belowF1": 0,
+        "cutKmh": 1.5,
+        "both": false
+      },
+      "rand": {
+        "upTo": 48,
+        "fc": [
+          1008,
+          1008
+        ],
+        "depth": 0.145,
+        "level": 2.0
+      },
+      "async": [],
+      "sync": [
+        {
+          "N": 15,
+          "upTo": 67
+        },
+        {
+          "N": 9,
+          "upTo": 79
+        },
+        {
+          "N": 3,
+          "upTo": 86
+        },
+        {
+          "N": 1,
+          "upTo": 1000000000.0
+        }
+      ],
+      "res": {
+        "f": 1500,
+        "q": 1.2,
+        "g": 4.0
+      },
+      "bright": 1.45,
+      "slots": 63,
+      "slotLevel": 0.8,
+      "chirp": [
+        400,
+        1900,
+        2.3,
+        0.5
+      ]
+    },
+    "mech": {
+      "teeth": 26,
+      "gearLevel": 0.3,
+      "rollLevel": 1.05,
+      "jointLen": 18.3,
+      "rumble": 1.15,
+      "airLevel": 0.95,
+      "gearRes": 1500,
+      "gearMod": 0.45,
+      "auxTones": [
+        232,
+        1560,
+        1850,
+        3010
+      ]
+    }
+  },
+  {
+    "id": "qrimu",
+    "name": "IMU 100 / SMU 200",
+    "operator": "Queensland Rail — ABB",
+    "device": "ABB GTO-VVVF",
+    "blurb": "MEASURED from an inductor recording. There is no clever low-speed behaviour to explain here: the carrier simply sits at a flat 400 Hz and stays there. Because f1 is almost nothing at either end of a run, every sideband collapses onto k x 400 and you hear a bare harmonic series — which is why it sounds the same pulling away as it does coming to a stand.",
+    "train": {
+      "wheel": 0.86,
+      "gear": 4.0,
+      "poles": 2,
+      "vmax": 140,
+      "accel": 0.95,
+      "brake": 1.1,
+      "ramp": 0.95,
+      "blendLo": 5,
+      "blendHi": 13,
+      "muComp": 0.58
+    },
+    "drive": {
+      "slip": 1.9,
+      "level": 1.0,
+      "brakeHold": {
+        "fc": 0,
+        "belowF1": 0,
+        "cutKmh": 1.5,
+        "both": false
+      },
+      "async": [
+        {
+          "upTo": 25,
+          "fc": [
+            400,
+            400
+          ]
+        }
+      ],
+      "sync": [
+        {
+          "N": 15,
+          "upTo": 27.5
+        },
+        {
+          "N": 9,
+          "upTo": 29.5
+        },
+        {
+          "N": 3,
+          "upTo": 31.8
+        },
+        {
+          "N": 1,
+          "upTo": 1000000000.0
+        }
+      ],
+      "res": {
+        "f": 760,
+        "q": 1.1,
+        "g": 5.0
+      },
+      "bright": 1.0,
+      "rand": {
+        "upTo": 0,
+        "fc": [
+          900,
+          1200
+        ],
+        "depth": 0,
+        "level": 1
+      }
+    },
+    "mech": {
+      "teeth": 19,
+      "gearLevel": 0.5,
+      "rollLevel": 1.0,
+      "jointLen": 27.4,
+      "rumble": 1.3,
+      "airLevel": 0.95,
+      "gearRes": 1360,
+      "gearMod": 0.58
+    }
+  },
+  {
+    "id": "qrsmu",
+    "name": "IMU 120–160 / SMU 220–260",
+    "operator": "Queensland Rail — Bombardier MITRAC",
+    "device": "IGBT-VVVF",
+    "blurb": "MEASURED. The later Queensland units run MITRAC IGBT rather than the ABB gear, and hold a flat 550.76 Hz — the tightest carrier measured for this project, steady to a hundredth of a hertz. Same trick as the ABB sets and the same consequence: identical at both ends of a run, but a tone and a half higher.",
+    "train": {
+      "wheel": 0.86,
+      "gear": 4.0,
+      "poles": 2,
+      "vmax": 140,
+      "accel": 1.0,
+      "brake": 1.1,
+      "ramp": 0.98,
+      "blendLo": 5,
+      "blendHi": 13,
+      "muComp": 0.62
+    },
+    "drive": {
+      "slip": 1.8,
+      "level": 0.92,
+      "brakeHold": {
+        "fc": 0,
+        "belowF1": 0,
+        "cutKmh": 1.5,
+        "both": false
+      },
+      "async": [
+        {
+          "upTo": 25,
+          "fc": [
+            551,
+            551
+          ]
+        }
+      ],
+      "sync": [
+        {
+          "N": 21,
+          "upTo": 27.5
+        },
+        {
+          "N": 15,
+          "upTo": 29.5
+        },
+        {
+          "N": 3,
+          "upTo": 31.8
+        },
+        {
+          "N": 1,
+          "upTo": 1000000000.0
+        }
+      ],
+      "res": {
+        "f": 900,
+        "q": 1.1,
+        "g": 4.5
+      },
+      "bright": 1.15,
+      "rand": {
+        "upTo": 0,
+        "fc": [
+          900,
+          1200
+        ],
+        "depth": 0,
+        "level": 1
+      }
+    },
+    "mech": {
+      "teeth": 20,
+      "gearLevel": 0.48,
+      "rollLevel": 0.98,
+      "jointLen": 27.4,
+      "rumble": 1.25,
+      "airLevel": 1.0,
+      "gearRes": 1320,
+      "gearMod": 0.6
+    }
+  },
+  {
+    "id": "qrngr",
+    "name": "NGR 700",
+    "operator": "Queensland Rail — New Generation Rollingstock",
+    "device": "IGBT-VVVF",
+    "blurb": "MEASURED. Bombardier (now Alstom) MITRAC, in service since 2017, and it does the same thing as its Queensland stablemates: a flat 500 Hz carrier held right through. The even carrier groups dominate hard here — 2 x fc runs 16 dB above the carrier itself — so what you hear is really the 1 kHz group rather than the 500 Hz one.",
+    "train": {
+      "wheel": 0.86,
+      "gear": 4.0,
+      "poles": 2,
+      "vmax": 140,
+      "accel": 1.0,
+      "brake": 1.1,
+      "ramp": 1.1,
+      "blendLo": 3,
+      "blendHi": 9,
+      "muComp": 0.85
+    },
+    "drive": {
+      "slip": 1.5,
+      "level": 0.62,
+      "brakeHold": {
+        "fc": 0,
+        "belowF1": 0,
+        "cutKmh": 1.2,
+        "both": false
+      },
+      "async": [
+        {
+          "upTo": 25,
+          "fc": [
+            500,
+            500
+          ]
+        }
+      ],
+      "sync": [
+        {
+          "N": 21,
+          "upTo": 27.5
+        },
+        {
+          "N": 15,
+          "upTo": 29.5
+        },
+        {
+          "N": 3,
+          "upTo": 31.8
+        },
+        {
+          "N": 1,
+          "upTo": 1000000000.0
+        }
+      ],
+      "res": {
+        "f": 1050,
+        "q": 1.2,
+        "g": 4.0
+      },
+      "bright": 1.25,
+      "rand": {
+        "upTo": 0,
+        "fc": [
+          900,
+          1200
+        ],
+        "depth": 0,
+        "level": 1
+      }
+    },
+    "mech": {
+      "teeth": 21,
+      "gearLevel": 0.36,
+      "rollLevel": 0.98,
+      "jointLen": 27.4,
+      "rumble": 1.18,
+      "airLevel": 0.9,
+      "gearRes": 1600,
+      "gearMod": 0.32
+    }
+  },
+  {
+    "id": "ttcrocket",
+    "name": "Toronto Rocket",
+    "operator": "Toronto Transit Commission — Line 1 / Line 2",
+    "device": "IGBT-VVVF",
+    "blurb": "Bombardier MITRAC IGBT, the same drive family as the S7 Stock — and the proof that a family name tells you very little. Where the S7 dithers its carrier into a rush of noise, this one holds a hard, clean 2909 Hz tone and stays asynchronous for the whole platform-to-platform sprint. The highest carrier here by a wide margin, so the sidebands sit right at the top of hearing and the whole thing glitters rather than growls.",
+    "train": {
+      "wheel": 0.71,
+      "gear": 6.0,
+      "poles": 2,
+      "vmax": 88,
+      "accel": 1.1,
+      "brake": 1.15,
+      "ramp": 1.0,
+      "blendLo": 4,
+      "blendHi": 11,
+      "muComp": 0.75
+    },
+    "drive": {
+      "slip": 1.6,
+      "level": 0.55,
+      "brakeHold": {
+        "fc": 0,
+        "belowF1": 0,
+        "cutKmh": 1.5,
+        "both": false
+      },
+      "rand": {
+        "upTo": 0,
+        "fc": [
+          2909,
+          2909
+        ],
+        "depth": 0,
+        "level": 1
+      },
+      "async": [
+        {
+          "upTo": 75,
+          "fc": [
+            2909,
+            2909
+          ]
+        }
+      ],
+      "sync": [
+        {
+          "N": 27,
+          "upTo": 88
+        },
+        {
+          "N": 21,
+          "upTo": 100
+        },
+        {
+          "N": 15,
+          "upTo": 112
+        },
+        {
+          "N": 9,
+          "upTo": 122
+        },
+        {
+          "N": 3,
+          "upTo": 128
+        },
+        {
+          "N": 1,
+          "upTo": 1000000000.0
+        }
+      ],
+      "res": {
+        "f": 1900,
+        "q": 1.2,
+        "g": 4.0
+      },
+      "bright": 1.6
+    },
+    "mech": {
+      "teeth": 20,
+      "gearLevel": 0.32,
+      "rollLevel": 1.1,
+      "jointLen": 18.3,
+      "rumble": 1.2,
+      "airLevel": 0.95,
+      "gearRes": 1450,
+      "gearMod": 0.4
+    }
+  },
+  {
+    "id": "gtoheavy",
+    "name": "Generic GTO — heavy rail",
+    "operator": "Reference drive",
+    "device": "GTO-VVVF",
+    "blurb": "A deliberately low, coarse GTO carrier of the kind used on heavier EMUs and locomotives. Good for hearing the sideband structure on its own — the pairs beating either side of the carrier are unmistakable.",
+    "train": {
+      "wheel": 0.92,
+      "gear": 3.6,
+      "poles": 3,
+      "vmax": 160,
+      "accel": 0.8,
+      "brake": 0.95,
+      "ramp": 0.7,
+      "blendLo": 6,
+      "blendHi": 15,
+      "muComp": 0.55
+    },
+    "drive": {
+      "slip": 1.7,
+      "level": 1.05,
+      "brakeHold": {
+        "fc": 0,
+        "belowF1": 0,
+        "cutKmh": 1.5,
+        "both": false
+      },
+      "async": [
+        {
+          "upTo": 8,
+          "fc": [
+            140,
+            250
+          ]
+        },
+        {
+          "upTo": 26,
+          "fc": [
+            250,
+            305
+          ]
+        }
+      ],
+      "sync": [
+        {
+          "N": 21,
+          "upTo": 33
+        },
+        {
+          "N": 15,
+          "upTo": 45
+        },
+        {
+          "N": 9,
+          "upTo": 62
+        },
+        {
+          "N": 5,
+          "upTo": 84
+        },
+        {
+          "N": 3,
+          "upTo": 104
+        },
+        {
+          "N": 1,
+          "upTo": 1000000000.0
+        }
+      ],
+      "res": {
+        "f": 560,
+        "q": 0.9,
+        "g": 6.0
+      },
+      "bright": 0.8,
+      "rand": {
+        "upTo": 0,
+        "fc": [
+          900,
+          1200
+        ],
+        "depth": 0,
+        "level": 1
+      }
+    },
+    "mech": {
+      "teeth": 17,
+      "gearLevel": 0.55,
+      "rollLevel": 1.05,
+      "jointLen": 27.4,
+      "rumble": 1.45,
+      "airLevel": 1.15,
+      "gearRes": 1080,
+      "gearMod": 0.62
+    }
+  },
+  {
+    "id": "igbt",
+    "name": "Generic IGBT — modern stock",
+    "operator": "Reference drive (for contrast)",
+    "device": "IGBT-VVVF",
+    "blurb": "Here for comparison. IGBTs switch several times faster than GTOs, so the carrier sits above most of the cabin noise and the machine stays asynchronous almost to line speed — hence the near-silent modern train.",
+    "train": {
+      "wheel": 0.84,
+      "gear": 4.2,
+      "poles": 3,
+      "vmax": 140,
+      "accel": 1.1,
+      "brake": 1.15,
+      "ramp": 1.0,
+      "blendLo": 3,
+      "blendHi": 10,
+      "muComp": 0.82
+    },
+    "drive": {
+      "slip": 1.5,
+      "level": 0.55,
+      "brakeHold": {
+        "fc": 0,
+        "belowF1": 0,
+        "cutKmh": 1.5,
+        "both": false
+      },
+      "async": [
+        {
+          "upTo": 10,
+          "fc": [
+            620,
+            1250
+          ]
+        },
+        {
+          "upTo": 45,
+          "fc": [
+            1250,
+            1450
+          ]
+        },
+        {
+          "upTo": 78,
+          "fc": [
+            1450,
+            1500
+          ]
+        }
+      ],
+      "sync": [
+        {
+          "N": 15,
+          "upTo": 96
+        },
+        {
+          "N": 9,
+          "upTo": 118
+        },
+        {
+          "N": 1,
+          "upTo": 1000000000.0
+        }
+      ],
+      "res": {
+        "f": 1600,
+        "q": 1.4,
+        "g": 4.0
+      },
+      "bright": 1.45,
+      "rand": {
+        "upTo": 0,
+        "fc": [
+          900,
+          1200
+        ],
+        "depth": 0,
+        "level": 1
+      }
+    },
+    "mech": {
+      "teeth": 20,
+      "gearLevel": 0.34,
+      "rollLevel": 0.95,
+      "jointLen": 27.4,
+      "rumble": 1.15,
+      "airLevel": 0.85,
+      "gearRes": 1550,
+      "gearMod": 0.34
+    }
+  },
+  {
+    "id": "chopper",
+    "name": "Thyristor chopper — DC motor",
+    "operator": "Reference drive (pre-VVVF)",
+    "device": "CHOPPER",
+    "blurb": "The generation before this one. A DC chopper has no output frequency to lock to, so the note simply sits at the chopping rate and its harmonics, then cuts out entirely when the chopper is bypassed.",
+    "train": {
+      "wheel": 0.79,
+      "gear": 4.9,
+      "poles": 2,
+      "vmax": 110,
+      "accel": 1.0,
+      "brake": 1.05,
+      "ramp": 0.65,
+      "blendLo": 8,
+      "blendHi": 18,
+      "muComp": 0.3
+    },
+    "drive": {
+      "slip": 0,
+      "level": 0.95,
+      "brakeHold": {
+        "fc": 0,
+        "belowF1": 0,
+        "cutKmh": 1.5,
+        "both": false
+      },
+      "chopper": {
+        "fcLow": 218,
+        "fcHigh": 402,
+        "bypassKmh": 46,
+        "ripple": 0.055
+      },
+      "async": [],
+      "sync": [],
+      "res": {
+        "f": 640,
+        "q": 1.0,
+        "g": 5.0
+      },
+      "bright": 0.88,
+      "rand": {
+        "upTo": 0,
+        "fc": [
+          900,
+          1200
+        ],
+        "depth": 0,
+        "level": 1
+      }
+    },
+    "mech": {
+      "teeth": 25,
+      "gearLevel": 0.62,
+      "rollLevel": 0.95,
+      "jointLen": 18.3,
+      "rumble": 1.2,
+      "airLevel": 1.1,
+      "gearRes": 1240,
+      "gearMod": 0.56
+    }
+  }
+]
