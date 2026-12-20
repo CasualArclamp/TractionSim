@@ -75,7 +75,7 @@ time, a slow drift of level and pitch, and sometimes a fall in pitch at its star
 occurs below 11 km/h, only while the train brakes with the friction brake.
 
 In the last moment of a stop, the measured profile adds a harsh squeal chirp, a burst of air,
-valve ticks and, at 60 % of the stops, a second chirp.
+and valve ticks.
 
 The measured release is one burst of 0.2 s and then a jet. The jet level follows the rate of the
 cylinder pressure. The brake apply is almost silent.

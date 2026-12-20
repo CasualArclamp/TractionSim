@@ -654,11 +654,12 @@ impl Engine {
     }
 
     /// The sounds of the last moment of a stop, as measured on the S7: a harsh squeal
-    /// chirp, a burst of air 0.25 s later, valve ticks, and sometimes a second chirp.
+    /// chirp, a burst of air 0.25 s later, and valve ticks.
     fn stop_sounds(&mut self, airl: f32) {
         if !self.sq_modes.is_empty() {
-            let n = if self.rng.uni() < 0.6 { 2 } else { 1 };
-            for i in 0..n {
+            // One chirp only. The recording has a second chirp at one stop of three,
+            // but alone in the silence it sounds like a fault.
+            for i in 0..1 {
                 let c = Chirp {
                     live: true,
                     t: 0.0,

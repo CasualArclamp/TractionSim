@@ -81,7 +81,7 @@ Two stops gave the same values.
 | Event | Measured |
 | --- | --- |
 | Squeal chirp | 0.15 to 0.4 s, one clean tone at 1.9 to 2.95 kHz with harmonics 2 and 3; sometimes the pitch rises 8 % at the end. Level +1.5 dB relative to the haze |
-| Second chirp | At some stops, 0.6 to 2.5 s later |
+| Second chirp | At one stop of three, 0.6 to 2.5 s later. Not in the model |
 | Burst of air | Starts 0.25 s after the chirp, 0.2 s, energy at 2 to 5 kHz. -9.8 dB relative to the haze, the same at the two stops |
 | Valve ticks | 10 to 14 ticks in the next 2 s, most in pairs 25 ms apart |
 
