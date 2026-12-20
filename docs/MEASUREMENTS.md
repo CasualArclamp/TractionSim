@@ -292,3 +292,9 @@ Time from f1 = 10 Hz, recording against the model now:
 - Queensland trains: the old gearing gave an acceleration of 1 m/s2 to about 90 km/h, which is not possible. The pole pairs and gear ratios are estimates that agree with the recordings; each recording is one start, and it is possibly not a start at full power.
 - New preset items: `train.baseKmh` (start of the constant-power region) and `drive.baseF1` (f1 where the modulation index is 1, for a plan with no one-pulse mode).
 - No check was possible for the 1992, 1995 and 1996 Tube Stock, the generic trains and the chopper: no inductor recording.
+
+## Brake blend of the Generic IGBT train
+
+The Generic IGBT train keeps the electric brake to 5 km/h.
+The friction brake replaces it from 5 km/h to 2 km/h (`train.blendHi` = 5, `train.blendLo` = 2).
+This is a choice of the user. The other trains keep their values.

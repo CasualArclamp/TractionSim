@@ -1373,8 +1373,8 @@
       "accel": 1.1,
       "brake": 1.15,
       "ramp": 1.0,
-      "blendLo": 3,
-      "blendHi": 10,
+      "blendLo": 2,
+      "blendHi": 5,
       "muComp": 0.82
     },
     "drive": {
