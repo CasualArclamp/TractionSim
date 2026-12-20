@@ -37,7 +37,7 @@ necessary. Six-step operation is the same model with `M` above 1.
 For the dither haze, the sound is the sum of the three phase ripples with a different delay
 each. One phase alone has a level that beats at two times `f1`. The sum is steady.
 
-Two inverter groups run with a speed ratio of 1.0037. This gives slow beats and a stereo image.
+Two inverter groups run at the same speed and carrier. A difference gives a beat on each tone, and the recordings do not have that beat.
 
 ## Motor tones (`engine.rs`)
 
