@@ -141,20 +141,6 @@ impl Biquad {
         let a = 10f32.powf(db / 40.0);
         self.set([1.0 + al * a, -2.0 * c, 1.0 - al * a], [1.0 + al / a, -2.0 * c, 1.0 - al / a]);
     }
-    pub fn highshelf(&mut self, fs: f32, hz: f32, db: f32) {
-        let (c, s, _) = Self::wq(fs, hz, 0.707);
-        let a = 10f32.powf(db / 40.0);
-        let al = s / 2.0 * 2f32.sqrt();
-        let sq = 2.0 * a.sqrt() * al;
-        self.set(
-            [
-                a * ((a + 1.0) + (a - 1.0) * c + sq),
-                -2.0 * a * ((a - 1.0) + (a + 1.0) * c),
-                a * ((a + 1.0) + (a - 1.0) * c - sq),
-            ],
-            [(a + 1.0) - (a - 1.0) * c + sq, 2.0 * ((a - 1.0) - (a + 1.0) * c), (a + 1.0) - (a - 1.0) * c - sq],
-        );
-    }
 }
 
 /// A sine oscillator with a phase accumulator.
@@ -177,33 +163,6 @@ impl Osc {
     }
 }
 
-/// A decaying mode: a two-pole resonator that an impulse starts.
-#[derive(Clone, Copy, Default)]
-pub struct Mode {
-    c: f32,
-    r2: f32,
-    y1: f32,
-    y2: f32,
-    g: f32,
-}
-
-impl Mode {
-    /// `t60` is the time for the mode to fall by 60 dB.
-    pub fn set(&mut self, fs: f32, hz: f32, t60: f32) {
-        let r = 10f32.powf(-3.0 / (t60.max(0.002) * fs));
-        let w = 2.0 * PI * hz.clamp(10.0, fs * 0.45) / fs;
-        self.c = 2.0 * r * w.cos();
-        self.r2 = r * r;
-        self.g = w.sin();
-    }
-    #[inline]
-    pub fn tick(&mut self, x: f32) -> f32 {
-        let y = x * self.g + self.c * self.y1 - self.r2 * self.y2;
-        self.y2 = self.y1;
-        self.y1 = y;
-        y
-    }
-}
 
 /// Delay line with a fractional read, for Doppler and reflections.
 pub struct Delay {
@@ -414,6 +373,3 @@ pub fn pan(p: f32) -> (f32, f32) {
     (a.cos(), a.sin())
 }
 
-pub fn db(x: f32) -> f32 {
-    10f32.powf(x / 20.0)
-}

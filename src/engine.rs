@@ -933,7 +933,7 @@ impl Engine {
         // Measured on an S7 departure: the centre is the strong one.
         const SLOT_W: [f32; 7] = [0.32, 0.45, 0.22, 0.22, 1.0, 0.45, 0.20];
 
-        for frame in out.chunks_exact_mut(2) {
+        for frame in out.as_chunks_mut::<2>().0 {
             let m_master = self.s_mix[0].tick(mixv[0]);
             let m_inv = self.s_mix[1].tick(mixv[1]);
             let m_gear = self.s_mix[2].tick(mixv[2]);
@@ -1117,7 +1117,7 @@ impl Engine {
                     continue;
                 }
                 // Sweep the corner 750 times a second.
-                if (t * fs) as u32 % 64 == 0 {
+                if ((t * fs) as u32).is_multiple_of(64) {
                     let f = h.f0 * (h.f1 / h.f0).powf((t / h.dur).min(1.0));
                     h.hp.highpass(fs, f, h.q);
                 }

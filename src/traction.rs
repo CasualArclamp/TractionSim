@@ -459,7 +459,8 @@ mod tests {
             }
         }
         assert_eq!(seen[0].0, Mode::Rand);
-        assert_eq!(seen[1], (Mode::Sync, 21));
+        // Measured on the inductor recording: the lock is to 15-pulse, then 9-pulse.
+        assert_eq!(&seen[1..3], &[(Mode::Sync, 15), (Mode::Sync, 9)]);
         assert_eq!(seen.last().unwrap().0, Mode::OnePulse);
         assert!((lock_kmh - 20.0).abs() < 1.5, "lock at {lock_kmh} km/h");
         assert!(st.kmh > 80.0);

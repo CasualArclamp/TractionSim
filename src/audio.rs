@@ -5,7 +5,7 @@ use crate::presets::Preset;
 use crate::sim::{Cmd, Controls, Core, Snapshot};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::SyncSender;
 use std::sync::{Arc, Mutex};
 
@@ -18,6 +18,8 @@ pub struct Shared {
     /// Where recorded frames go while a recording runs.
     pub rec: Mutex<Option<SyncSender<Vec<f32>>>>,
     pub rate: AtomicU32,
+    /// Silence at the sound card only. The scope and the recorder still get the sound.
+    pub mute: AtomicBool,
 }
 
 impl Shared {
@@ -29,6 +31,7 @@ impl Shared {
             scope: Mutex::new(VecDeque::new()),
             rec: Mutex::new(None),
             rate: AtomicU32::new(48_000),
+            mute: AtomicBool::new(false),
         })
     }
     pub fn send(&self, c: Cmd) {
@@ -80,7 +83,9 @@ where
         let frames = data.len() / channels.max(1);
         buf.resize(frames * 2, 0.0);
         core.process(&mut buf);
+        let g = if shared.mute.load(Ordering::Relaxed) { 0.0 } else { 1.0 };
         for (out, f) in data.chunks_mut(channels.max(1)).zip(buf.chunks_exact(2)) {
+            let f = [f[0] * g, f[1] * g];
             match out.len() {
                 1 => out[0] = T::from_sample((f[0] + f[1]) * 0.5),
                 _ => {
@@ -96,7 +101,7 @@ where
             *s = Some(core.snapshot());
         }
         if let Ok(mut sc) = shared.scope.try_lock() {
-            sc.extend(buf.chunks_exact(2).map(|f| (f[0] + f[1]) * 0.5));
+            sc.extend(buf.as_chunks::<2>().0.iter().map(|f| (f[0] + f[1]) * 0.5));
             let extra = sc.len().saturating_sub(1 << 16);
             sc.drain(..extra);
         }

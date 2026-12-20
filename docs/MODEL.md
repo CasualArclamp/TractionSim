@@ -1,0 +1,71 @@
+# The sound model
+
+`f1` is the inverter output frequency. `fc` is the PWM carrier frequency. `N` is the pulse number
+of a synchronous mode (`fc = N * f1`). `M` is the modulation index.
+
+## Vehicle (`traction.rs`)
+
+The vehicle model is a port of `traction.js` from the web simulator. It has:
+
+- A notch ramp with a jerk limit.
+- Tractive effort with a constant-torque range and a constant-power range.
+- Regenerative brake, blended with the friction brake at low speed.
+- Brake cylinder pressure with a time lag, and pad friction from UIC 541-3.
+- A hysteresis of 0.25 Hz on each pulse-mode step. This is new.
+
+## Inverter and motor (`pwm.rs`)
+
+The web simulator used a bank of 24 sine tones. TractionSim calculates the waveform.
+
+1. The model runs at 4 times the sample rate.
+2. It compares three phase references with a triangle carrier. It finds each switch edge between samples.
+3. The three phase voltages give a voltage space vector. A leaky integrator gives the stator flux.
+4. The model turns the flux into the frame of the fundamental. A high-pass filter keeps the ripple.
+5. A 32-tap filter brings the ripple back to the sample rate.
+
+The ripple has four parts: radial force (d), torque ripple (q), phase ripple (a) and common mode.
+The sound is a mix of these parts.
+
+The result is that all sidebands `k*fc ± n*f1` have the correct level for each `M`. No table is
+necessary. Six-step operation is the same model with `M` above 1.
+
+- Asynchronous mode: `fc` is free.
+- Synchronous mode: the carrier phase is `N` times the phase of the fundamental.
+- Randomised PWM: each half carrier period gets a new random rate.
+- Chopper: one phase leg with a duty cycle.
+
+Two inverter groups run with a speed ratio of 1.0037. This gives slow beats and a stereo image.
+
+## Motor tones (`engine.rs`)
+
+- Rotor slot tones at `slots / poles * f_rotor ± 2k * f1`, with seven lines.
+- A start chirp (S7 only).
+- Two resonances of the motor and the car body.
+- A motor fan with a blade tone.
+
+## Gear, wheel and rail
+
+- Gear mesh tone with harmonics, modulated at the pinion and axle rates, through a gearcase resonance.
+- Rolling noise: brown noise, as measured in an S Stock car. The two ears share 80 % of it.
+- Rail joints for each axle of a car: offsets 0, 2.1, 13.4, 15.5, 19.6 and 21.7 m.
+- Points at random places, wheel and rail ring modes, and flange squeal on curves.
+
+## Brakes and air
+
+Air release, brake squeal, the compressor and the relay clicks keep the shapes of the web
+simulator. The web simulator fitted them to recordings.
+
+## Space
+
+- `Saloon` and `Cab`: fixed source positions with different levels and filters.
+- `Platform`: four sources along the train. Each has a distance law (1/r), a delay line for the
+  Doppler shift, a pan position and an air-absorption filter.
+- A reverb with 7 early reflections and 8 delay lines. A tunnel makes it long and bright.
+- A compressor and a soft limiter at the output.
+
+## Limits
+
+- The platform listener moves to the next station when the train is half-way. A small jump in
+  pitch occurs there.
+- Doors and door chimes are not in the model.
+- The sound levels of the parts are set by ear and by spectrum, not by a sound level meter.

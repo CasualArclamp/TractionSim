@@ -1,0 +1,69 @@
+# Use of TractionSim
+
+## The window
+
+The window has three columns.
+
+- Left: the master controller, the effort bars, `Auto run`, `Emergency`, `Regen` and `Compressor`.
+- Centre: the speed dial, the drive readouts, the carrier chart, the spectrum and the waterfall.
+- Right: the mixer, the listener controls and the drive editor.
+
+The top row shows the trains. The status box at the top right shows the pulse mode, `f1` and the speed.
+
+## Keys
+
+| Key | Function |
+| --- | --- |
+| `Up`, `Down` | Move the master controller one notch |
+| `Space` | Coast (notch N) |
+| `B` | Emergency brake |
+| `R` | Auto run on or off |
+| `G` | Regenerative brake on or off |
+| `1` to `9`, `0` | Select train 1 to 10 |
+
+## Listener
+
+- `Saloon`: you sit in a car. The rolling noise is the loudest sound.
+- `Cab`: you sit at the front. The motors are behind you.
+- `Platform`: you stand at each station. The train comes, stops and goes, with Doppler shift.
+
+`Open air`, `Tunnel` and `Mixed` set the reflections. In `Mixed`, tunnel and open-air sections alternate (850 m of tunnel in each 1500 m).
+
+`Station distance` sets the stop marks for `Auto run` and for the platform listener.
+
+## Drive editor
+
+The editor changes the selected train while it runs. The carrier chart shows each change immediately.
+
+- `Reset train` gets the built-in values again.
+- `Copy JSON` puts the edited train on the clipboard.
+- `Record WAV` writes the output to `recordings\` next to the exe.
+
+To change the built-in list, put a `presets.json` file next to the exe. Use `assets/presets.json` as the pattern.
+
+## Command line
+
+The exe opens no console window. Start it from a terminal to see the text output.
+
+```
+tractionsim --render OUT.wav --preset lus7 --auto --secs 70
+tractionsim --render OUT.wav --preset lus7 --script "1:P4,25:N,30:B3" --secs 45 --trace
+tractionsim --render OUT.wav --preset lus7 --only inverter --dry
+tractionsim --list
+```
+
+| Option | Function |
+| --- | --- |
+| `--preset ID` | The train. `--list` shows the IDs |
+| `--secs N` | Length in seconds |
+| `--auto` | Automatic driver |
+| `--script S` | Notch changes at given times, in seconds |
+| `--listener L` | `saloon`, `cab` or `platform` |
+| `--scene S` | `open`, `tunnel` or `mixed` |
+| `--welded` | No rail joints |
+| `--curves X` | Quantity of curves, 0 to 1 |
+| `--only BUS` | `inverter`, `gear`, `roll`, `brake` or `aux` |
+| `--dry` | No reflections |
+| `--trace` | Print the drive state each second |
+| `--mute` | Window: no sound at the sound card |
+| `--shot FILE.png --after N` | Window: save a picture after N seconds, then stop |
