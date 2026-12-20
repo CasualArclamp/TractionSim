@@ -50,10 +50,14 @@ pub fn parse_script(s: &str) -> Result<Vec<(f32, usize)>, String> {
         .map(|p| {
             let (t, n) = p.split_once(':').ok_or(format!("script step '{p}' is not time:notch"))?;
             let t: f32 = t.trim().parse().map_err(|_| format!("bad time in '{p}'"))?;
-            let n = NOTCHES
-                .iter()
-                .position(|x| x.eq_ignore_ascii_case(n.trim()))
-                .ok_or(format!("unknown notch in '{p}' (EB B4 B3 B2 B1 N P1 P2 P3 P4)"))?;
+            let n = match n.trim().to_ascii_uppercase().as_str() {
+                "DO" => 100,
+                "DC" => 101,
+                _ => NOTCHES
+                    .iter()
+                    .position(|x| x.eq_ignore_ascii_case(n.trim()))
+                    .ok_or(format!("unknown step in '{p}' (EB B4 B3 B2 B1 N P1 P2 P3 P4, DO, DC)"))?,
+            };
             Ok((t, n))
         })
         .collect()
@@ -103,7 +107,11 @@ pub fn run(job: &Job, presets: &[Preset]) -> Result<String, String> {
     while done < frames {
         let t = done as f32 / fs;
         while next < script.len() && script[next].0 <= t {
-            core.command(Cmd::Notch(script[next].1));
+            core.command(match script[next].1 {
+                100 => Cmd::Doors(true),
+                101 => Cmd::Doors(false),
+                n => Cmd::Notch(n),
+            });
             next += 1;
         }
         if job.trace && t - last_trace >= 1.0 {

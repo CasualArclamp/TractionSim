@@ -53,6 +53,15 @@ Two inverter groups run at the same speed and carrier. A difference gives a beat
 - Rail joints for each axle of a car: offsets 0, 2.1, 13.4, 15.5, 19.6 and 21.7 m.
 - Points at random places, wheel and rail ring modes, and flange squeal on curves.
 
+## Doors and chimes
+
+The doors have three sounds: a chime, the noise of the door leaves (300 Hz to 2.5 kHz) and a
+thump at the end. Trains with air-operated doors also have a short hiss. The data item `doors`
+holds the chime of a train. A train without this item has doors with no chime.
+
+The doors move only at a standstill. A power step with open doors closes the doors first, and
+the train starts when they are closed.
+
 ## Steady level of the inverter sound
 
 The ripple of the motor flux is a vector that turns. The model takes its two parts in the frame

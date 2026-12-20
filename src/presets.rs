@@ -127,6 +127,21 @@ pub struct Drive {
     pub slot_level: f64,
 }
 
+/// Door chimes of a train, from recordings.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Doors {
+    /// Chime before the doors close: tone Hz, beep period ms, beep length ms, seconds.
+    #[serde(default)]
+    pub close: [f64; 4],
+    /// Chime when the doors open: a list of notes, each `[Hz, second Hz or 0, seconds]`.
+    #[serde(default)]
+    pub open: Vec<[f64; 3]>,
+    /// Air-operated doors: a hiss when the doors start to move.
+    #[serde(default)]
+    pub air: bool,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Mech {
@@ -153,6 +168,9 @@ pub struct Mech {
     /// the cylinder pressure fall in steps, and each step is one short burst of air.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub air_pulse: Option<[f64; 2]>,
+    /// Door chimes. None = doors with no chime.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub doors: Option<Doors>,
     /// Roughness of the squeal tones, 0 (clean tones) to 1 (narrow-band noise).
     #[serde(default = "d05")]
     pub squeal_mod: f64,

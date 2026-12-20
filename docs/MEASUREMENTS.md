@@ -95,6 +95,21 @@ The other 10 trains use the S7 brake and air data. Their squeal tones have a pit
 
 ![A stop of the S7: recording (top) and model (bottom)](s7-stop.png)
 
+### Door chimes
+
+| Train | Before the doors close | When the doors open |
+| --- | --- | --- |
+| 1992 Tube Stock | 2790 Hz, beeps each 52 ms, 2.3 s | No recording |
+| 1995 Tube Stock | 2230 Hz, beeps each 100 ms, 2.9 s | 1944 + 3242 Hz for 0.5 s, then 2722 + 554 Hz for 0.5 s |
+| 1996 Tube Stock | 2290 Hz, beeps each 140 ms, 1.8 s | 1994 + 699 Hz for 0.55 s, then 3996 Hz for 0.6 s |
+| S7 Stock | 3016 Hz with 4520 Hz, 1.8 s | No chime found |
+
+The beep rhythm of the S7 and the beep lengths are not exact: the recordings have much other
+sound at those times. The other trains have no recording of the doors, so they have no chime.
+
+On the S7, the doors open 5 s after the stop (2.5 s of noise) and close in about 2 s, with a
+thump at the end.
+
 ### Level beats
 
 The inductor recordings have level beats on the haze and on the tones. A coil hears one place of

@@ -30,10 +30,15 @@ impl Default for Controls {
     }
 }
 
+/// Time from the stop to the door close command in Auto run, s.
+const DWELL_S: f64 = 11.0;
+
 pub enum Cmd {
     Notch(usize),
     NotchStep(i32),
     Auto(bool),
+    /// Open (true) or close the doors. Only at a standstill.
+    Doors(bool),
     /// A different train: the state starts again.
     Select(Box<Preset>),
     /// The same train with edited parameters.
@@ -57,6 +62,8 @@ pub struct Snapshot {
     pub tunnel: f32,
     /// Distance to the stop mark of the automatic driver, m.
     pub to_stop: f64,
+    pub doors_open: bool,
+    pub door_busy: bool,
 }
 
 pub struct Core {
@@ -68,6 +75,12 @@ pub struct Core {
     auto: AutoPhase,
     auto_t: f64,
     stop_at: f64,
+    doors_open: bool,
+    /// A power step that waits for the doors to close.
+    pending_notch: Option<usize>,
+    /// The automatic driver came to this station with a stop (not the first start).
+    arrived: bool,
+    opened: bool,
     comp_timer: f64,
     comp_pumping: bool,
     rng: Rng,
@@ -88,6 +101,10 @@ impl Core {
             auto: AutoPhase::Idle,
             auto_t: 0.0,
             stop_at: 0.0,
+            doors_open: false,
+            pending_notch: None,
+            arrived: false,
+            opened: false,
             comp_timer: 24.0,
             comp_pumping: false,
             rng: Rng::new(0xc0ffee),
@@ -103,11 +120,20 @@ impl Core {
             comp_running: self.engine.compressor_running(),
             tunnel: self.engine.tunnel,
             to_stop: self.stop_at - self.st.distance,
+            doors_open: self.doors_open,
+            door_busy: self.engine.door_busy(),
         }
     }
 
     pub fn set_notch(&mut self, i: usize) {
         let i = i.min(NOTCHES.len() - 1);
+        // Interlock: no power with open doors. The doors close first.
+        if i > NOTCH_N && (self.doors_open || self.engine.door_busy()) {
+            self.set_doors(false);
+            self.pending_notch = Some(i);
+            return;
+        }
+        self.pending_notch = None;
         if i == self.st.notch {
             return;
         }
@@ -121,13 +147,23 @@ impl Core {
         }
     }
 
+    fn set_doors(&mut self, open: bool) {
+        if open != self.doors_open && self.st.kmh < 0.3 && !self.engine.door_busy() {
+            self.doors_open = open;
+            self.engine.door_cmd(open);
+        }
+    }
+
     pub fn command(&mut self, c: Cmd) {
         match c {
+            Cmd::Doors(open) => self.set_doors(open),
             Cmd::Notch(i) => self.set_notch(i),
             Cmd::NotchStep(d) => self.set_notch((self.st.notch as i32 + d).max(0) as usize),
             Cmd::Auto(on) => {
                 self.auto = if on { AutoPhase::Dwell } else { AutoPhase::Idle };
                 self.auto_t = 0.0;
+                self.arrived = false;
+                self.opened = false;
                 if !on {
                     self.set_notch(NOTCH_N);
                 }
@@ -139,6 +175,8 @@ impl Core {
                 // Keep the place on the line, so the platform listener stays valid.
                 self.st.distance = distance;
                 self.auto = AutoPhase::Idle;
+                self.doors_open = false;
+                self.pending_notch = None;
                 self.engine.apply_preset(&self.preset);
             }
             Cmd::Edit(p) => {
@@ -166,7 +204,24 @@ impl Core {
                 if self.st.notch != NOTCH_N {
                     self.set_notch(NOTCH_N);
                 }
-                if self.auto_t > 6.0 {
+                // A station stop: open the doors, wait, close them, then go.
+                let busy = self.engine.door_busy();
+                if self.arrived {
+                    if !self.opened && self.auto_t > 1.5 {
+                        self.set_doors(true);
+                        self.opened = self.doors_open;
+                    } else if self.opened && self.doors_open && self.auto_t > DWELL_S {
+                        self.set_doors(false);
+                    }
+                } else if self.doors_open {
+                    self.set_doors(false);
+                }
+                let ready = !self.doors_open
+                    && !busy
+                    && if self.arrived { self.opened && self.auto_t > DWELL_S } else { self.auto_t > 2.0 };
+                if ready {
+                    self.arrived = false;
+                    self.opened = false;
                     // The next mark that is at least a third of a station distance away.
                     let l = self.controls.scenery.station_m.max(200.0) as f64;
                     let mut k = (self.st.distance / l).ceil() * l;
@@ -213,6 +268,8 @@ impl Core {
                 }
                 if kmh < 0.4 {
                     self.auto = AutoPhase::Dwell;
+                    self.arrived = true;
+                    self.opened = false;
                     self.auto_t = 0.0;
                     self.set_notch(NOTCH_N);
                 }
@@ -246,6 +303,12 @@ impl Core {
     fn block(&mut self) {
         let dt = BLOCK as f64 / self.fs as f64;
         self.auto_step(dt);
+        if let Some(n) = self.pending_notch
+            && !self.doors_open
+            && !self.engine.door_busy()
+        {
+            self.set_notch(n);
+        }
         self.compressor_step(dt);
         self.st.regen_off = self.controls.regen_off;
         traction::step(&self.preset, &mut self.st, dt);

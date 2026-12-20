@@ -22,7 +22,7 @@
 //! simulator, with its measured constants.
 
 use crate::dsp::*;
-use crate::presets::Preset;
+use crate::presets::{Doors, Preset};
 use crate::pwm::{Pwm, PwmIn};
 use crate::traction::{self, Mode as PulseMode, State};
 use std::f32::consts::TAU;
@@ -191,6 +191,22 @@ struct Emitter {
     off: f32,
 }
 
+/// Doors: a chime, the noise of the door leaves, and a thump at the end.
+#[derive(Default)]
+struct DoorVoice {
+    /// 0 = idle, 1 = opening, 2 = closing.
+    mode: u8,
+    t: f32,
+    osc: [Osc; 2],
+    gate: f32,
+    bp: Biquad,
+    hp: Biquad,
+    thump_due: u8,
+}
+
+/// Seconds of door movement: opening, closing.
+const DOOR_SLIDE: [f32; 2] = [2.3, 1.9];
+
 /// A short squeal with clean harmonics: the pads grip in the last moment of a stop,
 /// and sometimes again when the train settles.
 #[derive(Clone, Copy, Default)]
@@ -358,6 +374,9 @@ pub struct Engine {
     bc_prev: f32,
     vent_fired: bool,
     sq_on: bool,
+    door: DoorVoice,
+    door_cfg: Option<Doors>,
+    door_gain: f32,
     air_pulse: Option<[f32; 2]>,
     pulse_ref: f32,
     pulse_wait: f32,
@@ -556,6 +575,9 @@ impl Engine {
             bc_prev: 0.0,
             vent_fired: false,
             sq_on: false,
+            door: DoorVoice::default(),
+            door_cfg: None,
+            door_gain: 1.0,
             air_pulse: None,
             pulse_ref: 0.0,
             pulse_wait: 0.0,
@@ -603,6 +625,9 @@ impl Engine {
             .iter()
             .map(|m| SqMode { hz: m[0] as f32, level: m[1] as f32, osc: Osc::default(), gain: 0.0, want: 0.5, bend: 1.0, wander: Wander::default(), rough: Wander::default(), delay: 0.0, hook: 0.0 })
             .collect();
+        self.door_cfg = p.mech.doors.clone();
+        self.door.bp.bandpass(self.fs, 700.0, 0.8);
+        self.door.hp.lowpass(self.fs, 2200.0, 0.7);
         self.air_pulse = p.mech.air_pulse.map(|r| [r[0] as f32, r[1] as f32]);
         self.air_release = p.mech.air_release.map(|r| [r[0] as f32, r[1] as f32, r[2] as f32]);
         match self.air_release {
@@ -724,6 +749,83 @@ impl Engine {
     }
 
     /// Master controller relay.
+    /// Starts the doors: the chime first, then the movement.
+    pub fn door_cmd(&mut self, open: bool) {
+        self.door.mode = if open { 1 } else { 2 };
+        self.door.t = 0.0;
+        if self.door_cfg.as_ref().is_some_and(|c| c.air) {
+            let at = self.door_slide_start(open);
+            self.hiss_top = Some(7000.0);
+            self.hiss(at, 2600.0, 1500.0, 0.01, 0.45, 0.5, 0.12 * self.door_gain, 0.0, Bus::Aux);
+        }
+    }
+
+    pub fn door_busy(&self) -> bool {
+        self.door.mode != 0
+    }
+
+    /// Time from the door command to the start of the movement, s.
+    fn door_slide_start(&self, open: bool) -> f32 {
+        match (&self.door_cfg, open) {
+            (_, true) => 0.25,
+            (Some(c), false) => c.close[3] as f32 + 0.15,
+            (None, false) => 0.3,
+        }
+    }
+
+    /// One sample of the door sounds.
+    fn door_tick(&mut self, inv_fs: f32) -> f32 {
+        if self.door.mode == 0 {
+            return 0.0;
+        }
+        let open = self.door.mode == 1;
+        let start = self.door_slide_start(open);
+        let w = self.rng.white();
+        let d = &mut self.door;
+        d.t += inv_fs;
+        let t = d.t;
+        // Chime.
+        let (mut on, mut hz, mut hz2, mut decay) = (false, 0.0f32, 0.0f32, 1.0f32);
+        if let Some(c) = &self.door_cfg {
+            if open {
+                let mut t0 = 0.0;
+                for n in &c.open {
+                    let len = n[2] as f32;
+                    if t >= t0 && t < t0 + len {
+                        on = true;
+                        hz = n[0] as f32;
+                        hz2 = n[1] as f32;
+                        decay = (-(t - t0) * 2.2).exp();
+                    }
+                    t0 += len;
+                }
+            } else if t < c.close[3] as f32 && c.close[0] > 0.0 {
+                on = (t * 1000.0) % (c.close[1].max(1.0) as f32) < c.close[2] as f32;
+                hz = c.close[0] as f32;
+                hz2 = hz * 1.5;
+                decay = 1.0;
+            }
+        }
+        d.gate += (if on { decay } else { 0.0 } - d.gate) * 0.02;
+        let mut y = 0.0;
+        if d.gate > 1e-4 {
+            let a = d.osc[0].sine(hz.max(50.0), inv_fs);
+            let b = if hz2 > 0.0 { d.osc[1].sine(hz2, inv_fs) * if open { 0.6 } else { 0.18 } } else { 0.0 };
+            y += (a + b) * d.gate * 0.06;
+        }
+        // The door leaves: a low rumble with a slow rise and fall.
+        let len = DOOR_SLIDE[if open { 0 } else { 1 }];
+        let u = (t - start) / len;
+        if (0.0..1.0).contains(&u) {
+            let env = (u * 12.0).min(1.0) * ((1.0 - u) * 14.0).min(1.0) * (0.75 + 0.25 * (u * 9.0).sin());
+            y += d.hp.tick(d.bp.tick(w)) * env * 0.2;
+        } else if u >= 1.0 {
+            d.thump_due = if open { 1 } else { 2 };
+            d.mode = 0;
+        }
+        y * self.door_gain
+    }
+
     pub fn relay_click(&mut self) {
         let k = if self.listener == Listener::Cab { 1.8 } else { 1.0 };
         self.click(0.0, 1.6, 1400.0, 2.2, 0.10 * k, Bus::Aux);
@@ -962,6 +1064,20 @@ impl Engine {
         // The measured train (S7) applies its brakes almost without a hiss.
         let quiet = if self.air_release.is_some() { 0.3 } else { 1.0 };
         tg.charge = (charging * 0.36).min(0.26) * airl * quiet;
+        self.door_gain = match sc.listener {
+            Listener::Saloon => 1.0,
+            Listener::Cab => 0.3,
+            Listener::Platform => 0.55,
+        };
+        if self.door.thump_due != 0 {
+            // The leaves hit their stops: louder when they close.
+            let g = if self.door.thump_due == 2 { 1.0 } else { 0.45 } * self.door_gain;
+            self.door.thump_due = 0;
+            self.thump(0.0, 95.0, 55.0, 0.3, 0.002, 0.16, 0.24 * g, false, Bus::Aux);
+            self.thump(0.11, 80.0, 50.0, 0.3, 0.002, 0.14, 0.15 * g, false, Bus::Aux);
+            self.click(0.0, 1.4, 900.0, 1.5, 0.10 * g, Bus::Aux);
+            self.click(0.11, 1.4, 1100.0, 1.5, 0.06 * g, Bus::Aux);
+        }
         self.pulse_wait -= dt;
         if let Some(pu) = self.air_pulse {
             // Release in pulses: one short burst each time the pressure has fallen by one
@@ -1313,6 +1429,7 @@ impl Engine {
             // ---- auxiliaries ----
             let wx = self.rng.white();
             let mut aux = self.blow_bp.tick(self.pink[1] * 2.2) * self.s_blow.tick(tg.blow);
+            aux += self.door_tick(inv_fs);
             // Ventilation: a low rumble that does not stop at a station.
             self.vent_brown = self.vent_brown * 0.9985 + wx * 0.05;
             aux += self.vent_lp2.lp(self.vent_lp1.hp(self.vent_brown)) * self.s_ventfan.tick(tg.vent_fan) * 2.0;

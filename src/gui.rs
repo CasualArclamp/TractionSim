@@ -149,7 +149,7 @@ pub fn run(list: Vec<Preset>, source: String, o: Options) -> eframe::Result {
                 presets: list,
                 sel,
                 controls: Controls::default(),
-                snap: Snapshot { st: State::new(), auto: AutoPhase::Idle, comp_running: false, tunnel: 0.0, to_stop: 0.0 },
+                snap: Snapshot { st: State::new(), auto: AutoPhase::Idle, comp_running: false, tunnel: 0.0, to_stop: 0.0, doors_open: false, door_busy: false },
                 analyser: Analyser::new(rate),
                 palette: spectro::palette(),
                 max_hz: 5000.0,
@@ -314,6 +314,9 @@ impl App {
         if pressed(Key::B) {
             self.shared.send(Cmd::Notch(0));
         }
+        if pressed(Key::D) {
+            self.shared.send(Cmd::Doors(!self.snap.doors_open));
+        }
         if pressed(Key::R) {
             self.shared.send(Cmd::Auto(self.snap.auto == AutoPhase::Idle));
         }
@@ -401,6 +404,15 @@ impl App {
             if chip(ui, "Auto run", auto) {
                 self.shared.send(Cmd::Auto(!auto));
             }
+            let doors = match (self.snap.doors_open, self.snap.door_busy) {
+                (true, true) => "Doors OPENING",
+                (true, false) => "Doors OPEN",
+                (false, true) => "Doors CLOSING",
+                (false, false) => "Doors CLOSED",
+            };
+            if chip(ui, doors, self.snap.doors_open) {
+                self.shared.send(Cmd::Doors(!self.snap.doors_open));
+            }
             if chip(ui, "Emergency", st.notch == 0) {
                 self.shared.send(Cmd::Auto(false));
                 self.shared.send(Cmd::Notch(0));
@@ -428,7 +440,7 @@ impl App {
             ui.label(RichText::new(format!("Auto: {phase} · stop in {:.0} m", self.snap.to_stop.max(0.0))).color(MUTED));
         }
         rule(ui);
-        ui.label(RichText::new("Keys: Up/Down notch · Space coast · B emergency · R auto run · G regen · 1-9, 0 train").color(MUTED).small());
+        ui.label(RichText::new("Keys: Up/Down notch · Space coast · B emergency · R auto run · D doors · G regen · 1-9, 0 train").color(MUTED).small());
         rule(ui);
         ui.label(RichText::new(&self.edit.name).strong());
         ui.label(RichText::new(format!("{} · {}", self.edit.operator, self.edit.device)).color(MUTED));
@@ -463,6 +475,44 @@ impl App {
         p.circle_filled(c, 4.0, Color32::WHITE);
         p.text(pos2(c.x, c.y + 20.0), Align2::CENTER_CENTER, format!("{:.1}", st.kmh), FontId::monospace(22.0), Color32::WHITE);
         p.text(pos2(c.x + 50.0, c.y + 23.0), Align2::LEFT_CENTER, "km/h", FontId::monospace(11.0), MUTED);
+    }
+
+    /// The line between two stations, with the train on it.
+    fn line_strip(&self, ui: &mut Ui) {
+        let (resp, p) = ui.allocate_painter(vec2(ui.available_width(), 30.0), Sense::hover());
+        let r = resp.rect;
+        let l = self.controls.scenery.station_m.max(200.0) as f64;
+        let d = self.snap.st.distance;
+        let from = (d / l).floor() * l;
+        // At a stop mark the train is in the station: show it at the left end.
+        let frac = ((d - from) / l) as f32;
+        let (x0, x1, y) = (r.left() + 40.0, r.right() - 12.0, r.center().y + 6.0);
+        let x = |f: f32| x0 + (x1 - x0) * f.clamp(0.0, 1.0);
+        p.line_segment([pos2(x0, y), pos2(x1, y)], Stroke::new(2.0, BORDER));
+        let font = FontId::monospace(11.0);
+        for (f, km, align) in [(0.0, from, Align2::LEFT_CENTER), (1.0, from + l, Align2::RIGHT_CENTER)] {
+            p.rect_filled(Rect::from_center_size(pos2(x(f), y), vec2(5.0, 13.0)), 0.0, AMBER);
+            p.text(pos2(x(f), r.top() + 5.0), align, format!("station {:.2} km", km / 1000.0), font.clone(), MUTED);
+        }
+        // The stop mark of the automatic driver.
+        if self.snap.auto != AutoPhase::Idle && self.snap.to_stop > 0.0 && self.snap.to_stop < l {
+            let f = frac + (self.snap.to_stop / l) as f32;
+            if f <= 1.0 {
+                p.line_segment([pos2(x(f), y - 8.0), pos2(x(f), y + 8.0)], Stroke::new(1.0, OK));
+            }
+        }
+        // The train: 130 m long, the front at its position.
+        let len = ((130.0 / l) as f32 * (x1 - x0)).max(8.0);
+        let front = x(frac);
+        let body = Rect::from_min_max(pos2((front - len).max(r.left() + 2.0), y - 4.0), pos2(front, y + 4.0));
+        p.rect_filled(body, 1.0, if self.snap.doors_open { OK } else { TRACE });
+        let to_next = from + l - d;
+        let label = if self.snap.st.kmh < 0.3 && (frac < 0.01 || frac > 0.99) {
+            "at the station".to_string()
+        } else {
+            format!("{:.0} m to the next station · {:.0} km/h", to_next, self.snap.st.kmh)
+        };
+        p.text(pos2(r.center().x, r.top() + 5.0), Align2::CENTER_CENTER, label, font, TEXT);
     }
 
     fn readouts(&self, ui: &mut Ui) {
@@ -863,6 +913,7 @@ impl eframe::App for App {
         let plain = |fill: Color32, m: i8| Frame::new().fill(fill).inner_margin(Margin::same(m));
         egui::Panel::top("top").frame(plain(BAR, 6)).show(ui, |ui| self.top_bar(ui));
         egui::Panel::top("trains").frame(plain(BG, 6)).show(ui, |ui| self.trains(ui));
+        egui::Panel::bottom("line").frame(plain(BG, 6)).show(ui, |ui| self.line_strip(ui));
         egui::Panel::left("controller").frame(plain(BG, 8)).resizable(false).default_size(250.0).show(ui, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| self.controller(ui));
         });

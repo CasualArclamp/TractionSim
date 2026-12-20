@@ -67,3 +67,12 @@ tractionsim --list
 | `--trace` | Print the drive state each second |
 | `--mute` | Window: no sound at the sound card |
 | `--shot FILE.png --after N` | Window: save a picture after N seconds, then stop |
+
+## Doors, Auto run and the position line
+
+- `Doors` (key D) opens or closes the doors. It works only at a standstill.
+- `Auto run` (key R) drives from station to station. At each station it stops, opens the doors,
+  waits, closes the doors and starts again.
+- The line at the bottom of the window shows the two stations and the train between them. The
+  train bar is green while the doors are open.
+- In a `--script`, `DO` opens the doors and `DC` closes them, for example `20:DO,26:DC`.
