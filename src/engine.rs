@@ -370,10 +370,10 @@ impl Engine {
                 },
                 fan: Osc::default(),
                 fan_bp: Biquad::default(),
-                // Wheels of two motor cars do not have the same diameter, and two
-                // inverters do not have the same clock.
-                ratio: if i == 0 { 1.0 } else { 1.0037 },
-                detune: if i == 0 { 1.0 } else { 1.0011 },
+                // The two groups run at the same speed and carrier: a difference gives
+                // a beat on each tone, which the recordings do not have.
+                ratio: 1.0,
+                detune: 1.0,
             })
             .collect();
         let bq = |f: &dyn Fn(&mut Biquad)| {
