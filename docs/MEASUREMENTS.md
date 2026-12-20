@@ -246,3 +246,49 @@ Sources: five YouTube recordings in `samples\qr_doors_*` (a compilation with 15 
 - The harmonics of the notes are an estimate. No recording gave a door open chime for these trains.
 
 The preset item `doors.intro` holds the notes before the beeps.
+
+## Check of the pulse mode change points and the timing (2026-12-20)
+
+Method: track the fundamental f1 in each inductor recording, and read the strongest lines as multiples of f1.
+An N-pulse mode has lines at N ± 2, N ± 4 and 2N ± 1 times f1. A fixed carrier has lines at fc ± 2 f1 and 2 fc ± f1.
+
+### Change points (f1, Hz)
+
+| Train | Recording | Model before | Model now |
+| --- | --- | --- | --- |
+| S7 | random to 48-50, 15-pulse to 67.5, 9-pulse to 83-85, one-pulse from 86 | 48, 67, 79, 86 | 48, 67, 83, 86 |
+| IMU 100 | 400 Hz to 33, 800 Hz to 63.5, then 15-pulse to 148 (top of the recording) | 400 Hz to 25, then 15, 9, 3, one-pulse by 31.8 | as the recording |
+| IMU 120 | 551 Hz to 27, 21-pulse to 38.2, 15-pulse to 54.5, short step, one-pulse from 58 | 25, 27.5, 29.5, 31.8 | 27, 38.2, 54.5, 58 |
+| NGR 700 | 500 Hz to 49-50, changes at 53.5, 58-60, 64-65 and 70 | 50, 53, 58.5, 64.5, 69 | no change |
+| Toronto Rocket | 970 Hz to 47, changes at 58.5-59.5 and 69.5-70 | 46, 50, 59, 70 | 47, 50, 59, 70 |
+
+- The IMU 100 brakes with the same plan in the opposite sequence (15-pulse to about 60 Hz, 800 Hz to about 27 to 33 Hz, then 400 Hz).
+- The IMU 120 uses a 9-pulse pattern for a short time in braking at 72 Hz and at 58 Hz. The model does not have this.
+- The Toronto Rocket has no clear change at 50 Hz. The strongest lines only change their order there.
+
+### Timing
+
+The rate of f1 at a start gives the product of acceleration and gearing.
+
+| Train | Recording, Hz/s | Model before | Change |
+| --- | --- | --- | --- |
+| S7 | 7.4 to f1 = 45, then 5.5, 3.4 and 2.8 | 10.7 to 80 Hz | 2 pole pairs (was 3), constant power from 29 km/h |
+| IMU 100 | 5.2 to f1 = 88 | 2.75 | 3 pole pairs, gear 5.5, 0.85 m/s2, constant power from 52 km/h |
+| IMU 120 | 2.9 to f1 = 72 | 2.9, less above 40 Hz | gear 6.2, 0.65 m/s2, constant power from 57 km/h |
+| NGR 700 | 3.3 to f1 = 80 | 2.9, less above 40 Hz | gear 6.3, 0.7 m/s2, constant power from 61 km/h |
+| Toronto Rocket | 5.5 to 5.9, then 3.8 to 4.5 | 5.8, then 4.2 | no change |
+
+Time from f1 = 10 Hz, recording against the model now:
+
+| Train | Point | Recording | Model |
+| --- | --- | --- | --- |
+| S7 | 40, 62, 86, 100 Hz | 4.0, 8, 15, 20 s | 4.2, 7.7, 13.2, 17.5 s |
+| IMU 100 | 33, 63.5, 88 Hz | 4.5, 10.5, 15.5 s | 4.5, 10.5, 15.4 s |
+| IMU 120 | 27, 54.5, 72.5 Hz | 5.7, 14.8, 22 s | 5.8, 15.4, 21.7 s |
+| NGR 700 | 47, 70, 100 Hz | 11.2, 18.1, 30.2 s | 11.6, 19.0, 29.5 s |
+| Toronto Rocket | 47, 70 Hz | 6.3, 11.4 s | 6.4, 11.5 s |
+
+- S7: with 2 pole pairs, the cruise values in the recording (100, 108 and 114 Hz) are 64, 69 and 73 km/h. With 3 pole pairs they were only 43 to 49 km/h.
+- Queensland trains: the old gearing gave an acceleration of 1 m/s2 to about 90 km/h, which is not possible. The pole pairs and gear ratios are estimates that agree with the recordings; each recording is one start, and it is possibly not a start at full power.
+- New preset items: `train.baseKmh` (start of the constant-power region) and `drive.baseF1` (f1 where the modulation index is 1, for a plan with no one-pulse mode).
+- No check was possible for the 1992, 1995 and 1996 Tube Stock, the generic trains and the chopper: no inductor recording.

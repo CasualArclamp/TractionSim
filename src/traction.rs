@@ -130,6 +130,9 @@ pub fn carrier_for(drive: &Drive, f1: f64, kmh: f64, braking: bool) -> Carrier {
 
 /// The output frequency at which the drive reaches full voltage.
 pub fn base_frequency(drive: &Drive) -> f64 {
+    if let Some(b) = drive.base_f1 {
+        return b;
+    }
     if drive.chopper.is_some() || drive.sync.is_empty() {
         return 60.0;
     }
@@ -313,7 +316,7 @@ pub fn step(preset: &Preset, st: &mut State, dt: f64) {
 
     // Longitudinal.
     let mut a = 0.0;
-    let v_base = t.vmax * 0.34; // corner of the constant-power region
+    let v_base = t.base_kmh.unwrap_or(t.vmax * 0.34); // corner of the constant-power region
     if st.demand > 0.0 {
         let capable = if st.kmh < v_base { 1.0 } else { (v_base / st.kmh.max(1.0)).max(0.18) };
         a = t.accel * st.demand * capable;
@@ -444,7 +447,7 @@ mod tests {
         assert!((-st.accel - 1.27).abs() < 0.12, "decel {}", -st.accel);
     }
 
-    /// The S7 goes: randomised PWM, 21-pulse at f1 = 48 Hz (about 20 km/h), one-pulse.
+    /// The S7 goes: randomised PWM, 15-pulse at f1 = 48 Hz (about 30 km/h), one-pulse.
     #[test]
     fn s7_mode_sequence() {
         let p = preset("lus7");
@@ -464,7 +467,7 @@ mod tests {
         // Measured on the inductor recording: the lock is to 15-pulse, then 9-pulse.
         assert_eq!(&seen[1..3], &[(Mode::Sync, 15), (Mode::Sync, 9)]);
         assert_eq!(seen.last().unwrap().0, Mode::OnePulse);
-        assert!((lock_kmh - 20.0).abs() < 1.5, "lock at {lock_kmh} km/h");
+        assert!((lock_kmh - 30.0).abs() < 1.5, "lock at {lock_kmh} km/h");
         assert!(st.kmh > 80.0);
     }
 }

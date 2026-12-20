@@ -43,6 +43,9 @@ pub struct Train {
     pub blend_hi: f64,
     #[serde(default = "d07")]
     pub mu_comp: f64,
+    /// Speed where the constant-power region starts, km/h. Default: 34 % of `vmax`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base_kmh: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -102,6 +105,10 @@ pub struct Res {
 pub struct Drive {
     /// Slip frequency at full torque, Hz.
     pub slip: f64,
+    /// Output frequency where the modulation index is 1, Hz. Necessary when the plan has
+    /// no one-pulse mode. Default: the start of one-pulse mode.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base_f1: Option<f64>,
     pub level: f64,
     pub brake_hold: BrakeHold,
     pub rand: Rand,

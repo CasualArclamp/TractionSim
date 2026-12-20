@@ -479,18 +479,19 @@
     "name": "S7 Stock",
     "operator": "London Underground — sub-surface lines",
     "device": "IGBT-VVVF (randomised)",
-    "blurb": "Bombardier Movia with a MITRAC IGBT drive, fitted to an inductor recording and to two sound recordings. Off the mark it does not whine: the carrier is dithered pulse to pulse around a fixed 1008 Hz, and the switching energy becomes two bands of rushing noise. The upper band, at 2 kHz, is the loud one. At f1 = 48 Hz (about 20 km/h) the dither stops dead and the drive locks to 15-pulse, with a bright pair of tones at 29 and 31 times f1. It goes to 9-pulse at 67 Hz and to one-pulse above 80 Hz.",
+    "blurb": "Bombardier Movia with a MITRAC IGBT drive, fitted to an inductor recording and to two sound recordings. Off the mark it does not whine: the carrier is dithered pulse to pulse around a fixed 1008 Hz, and the switching energy becomes two bands of rushing noise. The upper band, at 2 kHz, is the loud one. At f1 = 48 Hz (about 30 km/h) the dither stops dead and the drive locks to 15-pulse, with a bright pair of tones at 29 and 31 times f1. It goes to 9-pulse at 67 Hz and to one-pulse above 86 Hz.",
     "train": {
       "wheel": 0.79,
       "gear": 6.9,
-      "poles": 3,
+      "poles": 2,
       "vmax": 100,
       "accel": 1.3,
       "brake": 1.25,
       "ramp": 1.05,
       "blendLo": 10,
       "blendHi": 15,
-      "muComp": 0.8
+      "muComp": 0.8,
+      "baseKmh": 29
     },
     "drive": {
       "slip": 1.8,
@@ -518,7 +519,7 @@
         },
         {
           "N": 9,
-          "upTo": 79
+          "upTo": 83
         },
         {
           "N": 3,
@@ -535,7 +536,7 @@
         "g": 4.0
       },
       "bright": 1.45,
-      "slots": 63,
+      "slots": 42,
       "slotLevel": 0.8,
       "chirp": [
         400,
@@ -545,7 +546,7 @@
       ]
     },
     "mech": {
-      "teeth": 26,
+      "teeth": 17,
       "gearLevel": 0.3,
       "rollLevel": 1.05,
       "jointLen": 18.3,
@@ -648,18 +649,19 @@
     "name": "IMU 100 / SMU 200",
     "operator": "Queensland Rail — ABB",
     "device": "ABB GTO-VVVF",
-    "blurb": "MEASURED from an inductor recording. There is no clever low-speed behaviour to explain here: the carrier simply sits at a flat 400 Hz and stays there. Because f1 is almost nothing at either end of a run, every sideband collapses onto k x 400 and you hear a bare harmonic series — which is why it sounds the same pulling away as it does coming to a stand.",
+    "blurb": "ABB drive, fitted to an inductor recording. The carrier is a flat 400 Hz to f1 = 33 Hz, then a flat 800 Hz to 63.5 Hz. Above that the drive is in 15-pulse mode, and it stays there to the top of the recording (f1 = 148 Hz). The recording has no one-pulse mode.",
     "train": {
       "wheel": 0.86,
-      "gear": 4.0,
-      "poles": 2,
+      "gear": 5.5,
+      "poles": 3,
       "vmax": 140,
-      "accel": 0.95,
+      "accel": 0.85,
       "brake": 1.1,
       "ramp": 0.95,
       "blendLo": 5,
       "blendHi": 13,
-      "muComp": 0.58
+      "muComp": 0.58,
+      "baseKmh": 52
     },
     "drive": {
       "slip": 1.9,
@@ -672,28 +674,23 @@
       },
       "async": [
         {
-          "upTo": 25,
+          "upTo": 33,
           "fc": [
             400,
             400
+          ]
+        },
+        {
+          "upTo": 63.5,
+          "fc": [
+            800,
+            800
           ]
         }
       ],
       "sync": [
         {
           "N": 15,
-          "upTo": 27.5
-        },
-        {
-          "N": 9,
-          "upTo": 29.5
-        },
-        {
-          "N": 3,
-          "upTo": 31.8
-        },
-        {
-          "N": 1,
           "upTo": 1000000000.0
         }
       ],
@@ -711,10 +708,11 @@
         ],
         "depth": 0,
         "level": 1
-      }
+      },
+      "baseF1": 88
     },
     "mech": {
-      "teeth": 19,
+      "teeth": 28,
       "gearLevel": 0.5,
       "rollLevel": 1.0,
       "jointLen": 27.4,
@@ -797,18 +795,19 @@
     "name": "IMU 120–160 / SMU 220–260",
     "operator": "Queensland Rail — Bombardier MITRAC",
     "device": "IGBT-VVVF",
-    "blurb": "MEASURED. The later Queensland units run MITRAC IGBT rather than the ABB gear, and hold a flat 550.76 Hz — the tightest carrier measured for this project, steady to a hundredth of a hertz. Same trick as the ABB sets and the same consequence: identical at both ends of a run, but a tone and a half higher.",
+    "blurb": "MITRAC IGBT drive, fitted to an inductor recording. The carrier is a flat 551 Hz to f1 = 27 Hz. Then the drive goes to 21-pulse, to 15-pulse at 38 Hz, and through a short step to one-pulse at 58 Hz.",
     "train": {
       "wheel": 0.86,
-      "gear": 4.0,
+      "gear": 6.2,
       "poles": 2,
       "vmax": 140,
-      "accel": 1.0,
+      "accel": 0.65,
       "brake": 1.1,
       "ramp": 0.98,
       "blendLo": 5,
       "blendHi": 13,
-      "muComp": 0.62
+      "muComp": 0.62,
+      "baseKmh": 57
     },
     "drive": {
       "slip": 1.8,
@@ -821,7 +820,7 @@
       },
       "async": [
         {
-          "upTo": 25,
+          "upTo": 27,
           "fc": [
             551,
             551
@@ -831,15 +830,15 @@
       "sync": [
         {
           "N": 21,
-          "upTo": 27.5
+          "upTo": 38.2
         },
         {
           "N": 15,
-          "upTo": 29.5
+          "upTo": 54.5
         },
         {
           "N": 3,
-          "upTo": 31.8
+          "upTo": 58
         },
         {
           "N": 1,
@@ -954,15 +953,16 @@
     "blurb": "Bombardier (now Alstom) MITRAC, in service since 2017, fitted to an inductor recording. It holds a flat 500 Hz carrier to f1 = 50 Hz. The even carrier groups are the strong ones, so you hear the 1 kHz group more than the 500 Hz group. Then it goes down through four short synchronous steps and is in one-pulse above 69 Hz.",
     "train": {
       "wheel": 0.86,
-      "gear": 4.0,
+      "gear": 6.3,
       "poles": 2,
       "vmax": 140,
-      "accel": 1.0,
+      "accel": 0.7,
       "brake": 1.1,
       "ramp": 1.1,
       "blendLo": 3,
       "blendHi": 9,
-      "muComp": 0.85
+      "muComp": 0.85,
+      "baseKmh": 61
     },
     "drive": {
       "slip": 1.5,
@@ -1142,7 +1142,7 @@
       },
       "async": [
         {
-          "upTo": 46,
+          "upTo": 47,
           "fc": [
             970,
             970
