@@ -55,14 +55,14 @@ each stop to 1 %.
 - An earlier version used 1560, 1850 and 3010 Hz as fixed tones at standstill. That was not
   correct: they are squeal tones of other trains in the station.
 
-The squeal tones are not pure. The table shows the fine structure of the strong tones.
+The tones are clean. Their level and pitch drift slowly (pitch about 0.5 %). The tones do not
+start together: the first starts about 4 s before the stop, the others in the next 1.5 s. Some
+tones start high and fall to their pitch in 0.3 s.
 
-| Property | Recording | Model |
-| --- | --- | --- |
-| Pitch motion (standard deviation) | 0.44 to 0.95 % | 0.47 to 0.72 % |
-| Level motion (standard deviation) | 4 to 10 dB | 6 to 12 dB |
-| Time near the top level | 17 to 73 % | 20 to 38 % |
-| Rate of the motion | Most below 30 Hz | Most below 30 Hz |
+The inverter haze stops 3 to 5 s before the stop, when the friction brake replaces the electric
+brake. The S7 data now has a brake blend from 15 to 10 km/h for this.
+
+An earlier version made the tones from narrow-band noise. That was wrong: it sounded like hiss.
 
 ### Air (same recording)
 
@@ -88,7 +88,10 @@ The release has no stutter. The release occurs 2.8 s before the train moves.
 A noise of 2.5 s occurs 3 to 5 s after each stop, from 300 Hz to 5 kHz. It is probably the
 doors. Doors are not in the model.
 
-![A stop and a start of the S7 in the model](s7-stop.png)
+The other 10 trains use the S7 brake and air data. Their squeal tones have a pitch change of
+-15 % to +8 %, so that the trains are not the same. No recording supports those values.
+
+![A stop of the S7: recording (top) and model (bottom)](s7-stop.png)
 
 ### Level beats
 

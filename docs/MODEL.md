@@ -64,16 +64,12 @@ For dithered PWM, the model uses the sum of the three phases with different dela
 
 ## Brakes and air
 
-Two profiles are in the model.
+All built-in trains use the measured profile: the data items `squeal` and `airRelease`. A train
+without these items gets the generic profile of the web simulator.
 
-- **Generic:** air release with a stutter, a squeal with one swept tone, the compressor and the
-  relay clicks. These keep the shapes of the web simulator.
-- **Measured (S7):** a train with `squeal` and `airRelease` in its data uses the measured shapes.
-
-The measured squeal is a set of tones at fixed frequencies. A tone is not pure: its level and
-its pitch move at random, as narrow-band noise does. Each tone comes and goes at
-random, so each stop is different. In the last moment before the stop, the tones jump in pitch.
-The squeal occurs only while the train brakes and moves.
+The measured squeal is a set of clean tones at fixed frequencies. Each tone has its own start
+time, a slow drift of level and pitch, and sometimes a fall in pitch at its start. The squeal
+occurs below 11 km/h, only while the train brakes with the friction brake.
 
 In the last moment of a stop, the measured profile adds a harsh squeal chirp, a burst of air,
 valve ticks and, at 60 % of the stops, a second chirp.

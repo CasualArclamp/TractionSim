@@ -209,8 +209,12 @@ struct Chirp {
     wander: Wander,
 }
 
-/// Bandwidth of one squeal mode, as a fraction of its frequency.
-const SQ_BW: f32 = 0.006;
+/// Rate of the slow drift of a squeal tone, Hz.
+const SQ_DRIFT_HZ: f32 = 4.0;
+/// The squeal starts below this speed, km/h.
+const SQ_KMH: f32 = 11.0;
+/// Level of the squeal tones.
+const SQ_LEVEL: f32 = 0.052;
 
 /// One squeal mode of a disc brake: a narrow tone that comes and goes.
 struct SqMode {
@@ -222,6 +226,10 @@ struct SqMode {
     /// Frequency factor: slow drift, and jumps in the last moment before the stop.
     bend: f32,
     wander: Wander,
+    /// Seconds until this tone starts, counted from the start of the squeal.
+    delay: f32,
+    /// Extra pitch at the start of the tone, as a fraction. It falls to zero.
+    hook: f32,
 }
 
 #[derive(Default, Clone, Copy)]
@@ -346,6 +354,7 @@ pub struct Engine {
     air_release: Option<[f32; 3]>,
     bc_prev: f32,
     vent_fired: bool,
+    sq_on: bool,
     was_moving: bool,
     hiss_top: Option<f32>,
     stop_chirp: [Chirp; 3],
@@ -539,6 +548,7 @@ impl Engine {
             air_release: None,
             bc_prev: 0.0,
             vent_fired: false,
+            sq_on: false,
             was_moving: false,
             hiss_top: None,
             stop_chirp: [Chirp::default(); 3],
@@ -580,7 +590,7 @@ impl Engine {
             .mech
             .squeal
             .iter()
-            .map(|m| SqMode { hz: m[0] as f32, level: m[1] as f32, osc: Osc::default(), gain: 0.0, want: 0.5, bend: 1.0, wander: Wander::default() })
+            .map(|m| SqMode { hz: m[0] as f32, level: m[1] as f32, osc: Osc::default(), gain: 0.0, want: 0.5, bend: 1.0, wander: Wander::default(), delay: 0.0, hook: 0.0 })
             .collect();
         self.air_release = p.mech.air_release.map(|r| [r[0] as f32, r[1] as f32, r[2] as f32]);
         match self.air_release {
@@ -987,16 +997,33 @@ impl Engine {
         // Modal squeal (measured on the S7): fixed tones of the disc and pads. Each
         // comes and goes, and in the last moment before the stop the pitch jumps.
         // Only while the train brakes and moves: the recording has no squeal at a start.
-        tg.sq_modal = if st.braking && kmh > 0.05 { self.sq_env * 0.20 } else { 0.0 };
+        // Measured: the first tone starts about 4 s before the stop, the others in the
+        // next 1.5 s, and all stop at the stop.
+        let on = st.braking && kmh > 0.05 && kmh < SQ_KMH && bc > 0.08;
+        tg.sq_modal = if on { SQ_LEVEL } else { 0.0 };
+        if on && !self.sq_on {
+            let first = (self.rng.uni() * self.sq_modes.len() as f32) as usize;
+            for (i, m) in self.sq_modes.iter_mut().enumerate() {
+                m.delay = if i == first { 0.0 } else { self.rng.range(0.3, 1.9) };
+                m.hook = if self.rng.uni() < 0.35 { self.rng.range(0.04, 0.2) } else { 0.0 };
+                m.gain = 0.0;
+                m.bend = 1.0;
+            }
+        }
+        self.sq_on = on;
         let last = kmh < 1.6 && kmh > 0.0;
         for m in &mut self.sq_modes {
-            if self.rng.uni() < dt / 0.45 {
-                m.want = self.rng.range(0.15, 1.0).powi(2);
+            if self.rng.uni() < dt / 0.9 {
+                m.want = self.rng.range(0.35, 1.0).powi(2);
             }
-            m.gain += (m.want - m.gain) * (9.0 * dt).min(1.0);
-            let jump = self.rng.uni() < dt / if last { 0.06 } else { 0.9 };
-            if jump {
-                m.bend = 1.0 + self.rng.range(-1.0, 1.0) * if last { 0.035 } else { 0.004 };
+            m.delay -= dt;
+            if m.delay <= 0.0 {
+                m.hook *= (-dt / 0.22).exp();
+                m.gain += (m.want - m.gain) * (5.0 * dt).min(1.0);
+            }
+            // In the last moment before the stop the tones jump in pitch.
+            if last && self.rng.uni() < dt / 0.09 {
+                m.bend = 1.0 + self.rng.range(-1.0, 1.0) * 0.035;
             }
         }
         let now = self.t as f32;
@@ -1235,10 +1262,10 @@ impl Engine {
                 for m in &mut self.sq_modes {
                     // Not a pure tone. Measured on the S7: the level moves 4 to 10 dB and
                     // the pitch 0.5 to 0.9 %, at rates up to some tens of hertz.
-                    let hz = m.hz * m.bend;
-                    let (wi, wq) = m.wander.tick(&mut self.rng, (std::f32::consts::TAU * hz * SQ_BW * inv_fs).min(0.5));
-                    let (s, c) = (std::f32::consts::TAU * m.osc.advance(hz, inv_fs)).sin_cos();
-                    y += ((0.4 + 0.65 * wi) * s + 0.65 * wq * c) * 0.61 * m.gain * m.level;
+                    // A real tone is clean, but its level and pitch drift slowly.
+                    let (wi, wq) = m.wander.tick(&mut self.rng, std::f32::consts::TAU * SQ_DRIFT_HZ * inv_fs);
+                    let hz = m.hz * m.bend * (1.0 + m.hook + 0.004 * wq);
+                    y += m.osc.sine(hz, inv_fs) * (0.8 + 0.4 * wi).max(0.0) * m.gain * m.level;
                 }
                 squeal += y * g_m;
             }
@@ -1309,7 +1336,7 @@ impl Engine {
                     c.live = false;
                     continue;
                 }
-                let (wi, wq) = c.wander.tick(&mut self.rng, 0.0026);
+                let (wi, wq) = c.wander.tick(&mut self.rng, 0.0008);
                 c.ph += c.f0 * (1.0 + c.glide * u * u * u + 0.004 * wq) * inv_fs;
                 c.ph -= c.ph.floor();
                 let a = std::f32::consts::TAU * c.ph;
