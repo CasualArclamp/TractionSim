@@ -298,3 +298,23 @@ Time from f1 = 10 Hz, recording against the model now:
 The Generic IGBT train keeps the electric brake to 5 km/h.
 The friction brake replaces it from 5 km/h to 2 km/h (`train.blendHi` = 5, `train.blendLo` = 2).
 This is a choice of the user. The other trains keep their values.
+
+## 1992 Tube Stock: chopper drive (2026-12-24)
+
+Source: `central_1992_inside.flac` (saloon, two starts and one stop).
+
+- The train has a GTO chopper and DC motors. The preset had a three-phase inverter plan, which was wrong.
+- The recording shows no carrier sidebands and no steps.
+- Fixed tones that are present only with power: 340 Hz and 1020 Hz (harmonic 3), 12 dB and 10 dB above the noise. They stop at about 40 km/h.
+- Fixed tone in braking: 283 Hz, 9 dB above the noise.
+- Tones that are also there at a standstill (auxiliaries, not the drive): 245, 617, 719, 1198 to 1211 and 2062 Hz.
+- The loud drive sound is one smooth line, the gear whine. It rises at 105 Hz/s at the start. Times from the start: 600 Hz at 5 s, 930 Hz at 9 s, 1200 Hz at 14 s, 1400 Hz at 19.5 s.
+
+Model: chopper at 340 Hz (283 Hz in braking, new item `chopper.fcBrake`), bypass at 40 km/h, pinion 28 teeth, constant power from 30 km/h.
+The model whine is at 600 Hz at 6.5 s, 900 Hz at 10 s, 1200 Hz at 14.5 s and 1400 Hz at 19 s.
+
+- The pinion tooth count is a fit to the whine with an acceleration of 1.3 m/s2. It is not a known value.
+- The model has a second harmonic of the chopper (680 Hz) that the recording does not have.
+- The model whine has harmonics 2 to 4 that the recording does not show.
+
+Fault found in the model: the chopper duty was 100 % at full power, so the chopper tone of the two chopper trains stopped 2 s after a start. The duty now follows the speed.

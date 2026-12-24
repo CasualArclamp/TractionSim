@@ -3,8 +3,8 @@
     "id": "lu1992",
     "name": "1992 Tube Stock",
     "operator": "London Underground — Central / Waterloo & City",
-    "device": "GTO-VVVF",
-    "blurb": "Brush / ABB GTO inverter. A ramped asynchronous carrier off the mark, then a fast run down through the synchronous pulse modes — all of it over inside the first 40 km/h — before it settles into the one-pulse roar.",
+    "device": "GTO CHOPPER",
+    "blurb": "GTO chopper with DC motors, as built. The saloon recording shows no inverter pattern: no carrier sidebands and no steps. It shows a fixed chopper tone at 340 Hz with a third harmonic at 1020 Hz to about 40 km/h, and 283 Hz in braking. The loud sound is the gear whine, which rises smoothly with the speed.",
     "train": {
       "wheel": 0.66,
       "gear": 6.0,
@@ -15,55 +15,20 @@
       "ramp": 1.15,
       "blendLo": 4,
       "blendHi": 11,
-      "muComp": 0.62
+      "muComp": 0.62,
+      "baseKmh": 30
     },
     "drive": {
-      "slip": 2.4,
-      "level": 1.0,
+      "slip": 0,
+      "level": 0.05,
       "brakeHold": {
         "fc": 0,
         "belowF1": 0,
         "cutKmh": 1.5,
         "both": false
       },
-      "async": [
-        {
-          "upTo": 6,
-          "fc": [
-            175,
-            355
-          ]
-        },
-        {
-          "upTo": 22,
-          "fc": [
-            355,
-            445
-          ]
-        }
-      ],
-      "sync": [
-        {
-          "N": 15,
-          "upTo": 30
-        },
-        {
-          "N": 9,
-          "upTo": 42
-        },
-        {
-          "N": 5,
-          "upTo": 52
-        },
-        {
-          "N": 3,
-          "upTo": 60
-        },
-        {
-          "N": 1,
-          "upTo": 1000000000.0
-        }
-      ],
+      "async": [],
+      "sync": [],
       "res": {
         "f": 780,
         "q": 1.1,
@@ -78,10 +43,17 @@
         ],
         "depth": 0,
         "level": 1
+      },
+      "chopper": {
+        "fcLow": 340,
+        "fcHigh": 340,
+        "bypassKmh": 40,
+        "ripple": 0.05,
+        "fcBrake": 283
       }
     },
     "mech": {
-      "teeth": 23,
+      "teeth": 28,
       "gearLevel": 0.42,
       "rollLevel": 0.9,
       "jointLen": 18.3,

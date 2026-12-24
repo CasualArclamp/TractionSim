@@ -93,6 +93,9 @@ pub fn carrier_for(drive: &Drive, f1: f64, kmh: f64, braking: bool) -> Carrier {
         if kmh >= ch.bypass_kmh {
             return c(0.0, Mode::Off, 0);
         }
+        if let (true, Some(fb)) = (braking, ch.fc_brake) {
+            return c(fb, Mode::Chopper, 0);
+        }
         let u = (kmh / ch.bypass_kmh).min(1.0);
         return c(ch.fc_low + (ch.fc_high - ch.fc_low) * u, Mode::Chopper, 0);
     }
@@ -378,7 +381,12 @@ pub fn step(preset: &Preset, st: &mut State, dt: f64) {
     st.depth = c.depth;
 
     st.mod_index = (st.f1 / base_frequency(d).max(1.0)).min(1.0);
-    st.duty = (0.25 + 0.75 * st.torque).min(1.0);
+    // Chopper duty: the motor voltage follows the speed, plus the resistance drop at
+    // full current. The ripple is zero at a duty of 0 and of 1, and the largest at 0.5.
+    st.duty = match &d.chopper {
+        Some(ch) => (st.kmh / ch.bypass_kmh.max(1.0) + 0.06 * st.torque).clamp(0.04, 0.97),
+        None => (0.25 + 0.75 * st.torque).min(1.0),
+    };
     st.active = inverter_active;
     st.hold = st.mode == Mode::Hold;
     st.inv_level = if inverter_active { st.torque.max(if st.hold { 0.42 } else { 0.0 }) } else { 0.0 };

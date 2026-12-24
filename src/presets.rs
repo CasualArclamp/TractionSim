@@ -76,6 +76,9 @@ pub struct Chopper {
     pub fc_high: f64,
     pub bypass_kmh: f64,
     pub ripple: f64,
+    /// Chopper frequency in braking, Hz. Default: the same as in power.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fc_brake: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
