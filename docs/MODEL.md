@@ -106,5 +106,38 @@ cylinder pressure. The brake apply is almost silent.
 
 - The platform listener moves to the next station when the train is half-way. A small jump in
   pitch occurs there.
-- Doors and door chimes are not in the model.
 - The sound levels of the parts are set by ear and by spectrum, not by a sound level meter.
+
+## Swept carrier (`pwm.rs`)
+
+The data item `rand.sweep` makes the carrier a rising sawtooth, not a random value. The
+carrier goes from `fc * (1 - depth)` to `fc * (1 + depth)`, `sweep` times each second. The
+Class 700 uses it on DC. The pulse mode label is then `SWEPT PWM`.
+
+## Two supplies (`sim.rs`, `engine.rs`)
+
+A preset can have the data item `ac`: a second drive plan, a list of line converter tones
+and a hum level. On AC the simulator uses this plan. The engine adds the line converter
+tones (fixed frequencies) and a transformer hum at 100, 200 and 300 Hz.
+
+A change of supply has these sounds:
+
+- To AC: air for the pantograph, a knock when the head touches the wire at 1.5 s, the main
+  breaker at 3.0 s, then the line converter tones.
+- To DC: the line converter stops, the main breaker opens at 0.3 s, and the pantograph comes
+  down at 2.2 s.
+
+## Compressor (`comp.rs`)
+
+There are two machines, each made from one recording. The data item `mech.compStroke` selects
+the machine.
+
+- Fast machine (`compStroke` 0): a shaft at 20 Hz with three pressure pulses for each turn.
+  This gives strong lines 60 Hz apart and weak lines 20 Hz apart. Three filters put the level
+  near 90, 200 and 600 Hz. The modern trains use this machine.
+- Slow machine (`compStroke` 3.7): one burst for each stroke, 3.7 bursts each second. Each
+  burst is noise and a tone in a band near 225 Hz, about 0.1 s long. A weak motor tone is at
+  800 Hz. The older trains use this machine.
+
+The motor speed goes about 7 % past its steady value at a start. The unloader valve gives a
+short burst of air at a stop.

@@ -13,7 +13,8 @@ Simulator" and has a more physical sound model.
 ## What it does
 
 - It calculates the three-phase PWM waveform of the inverter for each sample.
-- It has 16 trains, for example the London Underground S7 Stock and the Class 345.
+- It has 17 trains, for example the London Underground S7 Stock and the Class 345.
+- The Class 700 has two supplies: 25 kV AC and 750 V DC, with a different sound on each.
 - It has three listener positions: saloon, cab and platform.
 - It has open-air and tunnel sections, rail joints, points and curves.
 - It shows the carrier plan, the inverter pulses, a live spectrum and a waterfall.

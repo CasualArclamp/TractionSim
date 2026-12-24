@@ -66,6 +66,8 @@ pub struct Options {
     pub preset: Option<String>,
     pub mute: bool,
     pub auto: bool,
+    /// Start on the AC supply (a train with two supplies).
+    pub ac: bool,
     pub shot: Option<PathBuf>,
     pub after: f32,
     /// The phone layout: large controls, one screen, a menu for the settings.
@@ -122,6 +124,8 @@ struct App {
     data_dir: Option<PathBuf>,
     /// Phone layout: the settings sheet is open.
     sheet: bool,
+    /// The carrier chart shows the AC plan.
+    chart_ac: bool,
 }
 
 pub fn run(list: Vec<Preset>, source: String, #[allow(unused_mut)] mut o: Options) -> eframe::Result {
@@ -163,6 +167,9 @@ pub fn run(list: Vec<Preset>, source: String, #[allow(unused_mut)] mut o: Option
                 Ok(out) => (Some(out), format!("Presets: {source}"), false),
                 Err(e) => (None, format!("No sound: {e}"), true),
             };
+            if o.ac {
+                shared.send(Cmd::Supply(true));
+            }
             if o.auto {
                 shared.send(Cmd::Auto(true));
             }
@@ -176,7 +183,7 @@ pub fn run(list: Vec<Preset>, source: String, #[allow(unused_mut)] mut o: Option
                 presets: list,
                 sel,
                 controls: Controls::default(),
-                snap: Snapshot { st: State::new(), auto: AutoPhase::Idle, comp_running: false, tunnel: 0.0, to_stop: 0.0, doors_open: false, door_busy: false },
+                snap: Snapshot { st: State::new(), auto: AutoPhase::Idle, comp_running: false, tunnel: 0.0, to_stop: 0.0, doors_open: false, door_busy: false, supply_ac: None, supply_busy: false },
                 analyser: Analyser::new(rate),
                 palette: spectro::palette(),
                 max_hz: 5000.0,
@@ -196,6 +203,7 @@ pub fn run(list: Vec<Preset>, source: String, #[allow(unused_mut)] mut o: Option
                 touch: o.touch,
                 data_dir: o.data_dir.clone(),
                 sheet: false,
+                chart_ac: false,
             }))
         }),
     )
@@ -286,13 +294,44 @@ impl App {
         }
         self.sel = i;
         self.edit = self.presets[i].clone();
+        self.chart_ac = false;
         self.sweep = sweeps(&self.edit);
         self.shared.send(Cmd::Select(Box::new(self.edit.clone())));
     }
 
     fn edited(&mut self) {
-        self.sweep = sweeps(&self.edit);
+        self.sweep = sweeps(&self.edit.on_supply(self.chart_ac));
         self.shared.send(Cmd::Edit(Box::new(self.edit.clone())));
+    }
+
+    fn set_supply(&mut self, ac: bool) {
+        if self.snap.st.kmh > 0.3 || self.snap.st.notch > NOTCH_N {
+            self.say("Stop the train before a change of supply".into(), true);
+        } else {
+            self.shared.send(Cmd::Supply(ac));
+        }
+    }
+
+    /// The supply section. It shows only on a train with two supplies.
+    fn supply(&mut self, ui: &mut Ui) {
+        let Some(ac) = self.snap.supply_ac else { return };
+        rule(ui);
+        heading(ui, "SUPPLY");
+        ui.horizontal_wrapped(|ui| {
+            if chip(ui, "DC 750 V third rail", !ac) && ac {
+                self.set_supply(false);
+            }
+            if chip(ui, "AC 25 kV overhead", ac) && !ac {
+                self.set_supply(true);
+            }
+        });
+        let (text, colour) = match (self.snap.supply_busy, ac) {
+            (true, true) => ("Pantograph up · breaker closes", AMBER),
+            (true, false) => ("Breaker open · pantograph down", AMBER),
+            (false, true) => ("Pantograph up · breaker closed · line converter on", MUTED),
+            (false, false) => ("Pantograph down · shoes on the third rail", MUTED),
+        };
+        ui.label(RichText::new(text).color(colour));
     }
 
     fn say(&mut self, s: String, bad: bool) {
@@ -364,6 +403,11 @@ impl App {
         if pressed(Key::R) {
             self.shared.send(Cmd::Auto(self.snap.auto == AutoPhase::Idle));
         }
+        if pressed(Key::V)
+            && let Some(ac) = self.snap.supply_ac
+        {
+            self.set_supply(!ac);
+        }
         if pressed(Key::G) {
             self.controls.regen_off = !self.controls.regen_off;
         }
@@ -388,7 +432,7 @@ impl App {
                 }
                 let st = &self.snap.st;
                 let (colour, tint) = if st.active { (OK, OK_BG) } else { (MUTED, BAR) };
-                let label = traction::Carrier { fc: st.fc, mode: st.mode, n: st.n, depth: st.depth }.label(self.edit.drive.brake_hold.both);
+                let label = traction::Carrier { fc: st.fc, mode: st.mode, n: st.n, depth: st.depth, sweep: st.sweep }.label(self.edit.drive.brake_hold.both);
                 let text = if st.active {
                     format!("{label} · f1 {:.1} Hz · {:.0} km/h", st.f1, st.kmh)
                 } else {
@@ -483,8 +527,9 @@ impl App {
             };
             ui.label(RichText::new(format!("Auto: {phase} · stop in {:.0} m", self.snap.to_stop.max(0.0))).color(MUTED));
         }
+        self.supply(ui);
         rule(ui);
-        ui.label(RichText::new("Keys: Up/Down notch · Space coast · B emergency · R auto run · D doors · G regen · 1-9, 0 train").color(MUTED).small());
+        ui.label(RichText::new("Keys: Up/Down notch · Space coast · B emergency · R auto run · D doors · G regen · V supply · 1-9, 0 train").color(MUTED).small());
         rule(ui);
         ui.label(RichText::new(&self.edit.name).strong());
         ui.label(RichText::new(format!("{} · {}", self.edit.operator, self.edit.device)).color(MUTED));
@@ -561,7 +606,7 @@ impl App {
 
     fn readouts(&self, ui: &mut Ui) {
         let st = &self.snap.st;
-        let label = traction::Carrier { fc: st.fc, mode: st.mode, n: st.n, depth: st.depth }.label(self.edit.drive.brake_hold.both);
+        let label = traction::Carrier { fc: st.fc, mode: st.mode, n: st.n, depth: st.depth, sweep: st.sweep }.label(self.edit.drive.brake_hold.both);
         let ratio = if st.f1 > 0.5 && st.active { format!("{:.1}", st.fc / st.f1) } else { "-".into() };
         let rows: [(&str, String, Color32); 10] = [
             ("Pulse mode", if st.active { label } else { "OFF".into() }, if st.active { mode_colour(st.mode) } else { MUTED }),
@@ -740,7 +785,7 @@ impl App {
                     self.select(i);
                 }
                 let (colour, tint) = if st.active { (OK, OK_BG) } else { (MUTED, BG) };
-                let label = traction::Carrier { fc: st.fc, mode: st.mode, n: st.n, depth: st.depth }.label(self.edit.drive.brake_hold.both);
+                let label = traction::Carrier { fc: st.fc, mode: st.mode, n: st.n, depth: st.depth, sweep: st.sweep }.label(self.edit.drive.brake_hold.both);
                 let text = if st.active { format!("{label} · f1 {:.1} Hz", st.f1) } else { "INVERTER OFF".to_string() };
                 Frame::new().fill(tint).corner_radius(3).inner_margin(Margin::symmetric(8, 4)).show(ui, |ui| {
                     ui.label(RichText::new(text).color(colour));
@@ -819,6 +864,7 @@ impl App {
                             self.controls.comp = next;
                         }
                     });
+                    self.supply(ui);
                     if !self.status.is_empty() {
                         ui.label(RichText::new(&self.status).color(if self.status_bad { FAULT } else { MUTED }).small());
                     }
@@ -1199,6 +1245,14 @@ impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         if let Some(s) = self.shared.snap.lock().unwrap().clone() {
             self.snap = s;
+            // The carrier chart follows the supply.
+            if let Some(ac) = self.snap.supply_ac
+                && !self.snap.supply_busy
+                && ac != self.chart_ac
+            {
+                self.chart_ac = ac;
+                self.sweep = sweeps(&self.edit.on_supply(ac));
+            }
         }
         self.shared.frames.fetch_add(1, Ordering::Relaxed);
         let fresh: Vec<f32> = self.shared.scope.lock().unwrap().drain(..).collect();

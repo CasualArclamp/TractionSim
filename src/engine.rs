@@ -129,6 +129,9 @@ struct Hiss {
     bus: Bus,
 }
 
+/// Level of the compressor in the auxiliaries bus.
+const COMP_LEVEL: f32 = 0.5;
+
 /// A short noise click through a bandpass (the 90 ms click buffer of the web
 /// simulator: noise * exp(-26 t) * (1 - t), played at a chosen rate).
 #[derive(Clone, Copy)]
@@ -291,8 +294,6 @@ struct Targets {
     vent_fan: f32,
     hum: f32,
     aux_tone: f32,
-    comp_motor_hz: f32,
-    comp_motor: f32,
     comp_bus: f32,
 }
 
@@ -326,7 +327,6 @@ pub struct Engine {
     s_blow: Smooth,
     s_ventfan: Smooth,
     s_hum: Smooth,
-    s_compm: Smooth,
     s_compb: Smooth,
     s_tun: Smooth,
     s_mix: [Smooth; 7],
@@ -395,11 +395,14 @@ pub struct Engine {
     hum: [Osc; 3],
     aux_osc: [Osc; 6],
     aux_hz: [f32; 6],
-    comp_osc: Osc,
-    comp_lp: Biquad,
+    // AC supply: tones of the line converter and the transformer hum.
+    line: Vec<(f32, f32, Osc)>,
+    line_hum: f32,
+    line_on: bool,
+    line_g: f32,
+    line_hum_osc: [Osc; 3],
+    comp: crate::comp::Compressor,
     comp_running: bool,
-    comp_spin: f32,
-    next_stroke: f64,
     // voices
     hiss: [Hiss; 16],
     click: [Click; 24],
@@ -531,7 +534,6 @@ impl Engine {
             s_blow: sm(0.25),
             s_ventfan: sm(0.4),
             s_hum: sm(0.25),
-            s_compm: sm(0.06),
             s_compb: sm(0.05),
             s_tun: sm(0.35),
             s_mix: [sm(0.05); 7],
@@ -595,11 +597,13 @@ impl Engine {
             hum: [Osc::default(); 3],
             aux_osc: [Osc::default(); 6],
             aux_hz: [0.0; 6],
-            comp_osc: Osc::default(),
-            comp_lp: bq(&|b| b.lowpass(fs, 620.0, 3.2)),
+            line: Vec::new(),
+            line_hum: 0.0,
+            line_on: false,
+            line_g: 0.0,
+            line_hum_osc: [Osc::default(); 3],
+            comp: crate::comp::Compressor::new(fs),
             comp_running: false,
-            comp_spin: 0.0,
-            next_stroke: 0.0,
             hiss: [dead_hiss; 16],
             click: [dead_click; 24],
             thump: [dead_thump; 24],
@@ -627,6 +631,7 @@ impl Engine {
             .map(|m| SqMode { hz: m[0] as f32, level: m[1] as f32, osc: Osc::default(), gain: 0.0, want: 0.5, bend: 1.0, wander: Wander::default(), rough: Wander::default(), delay: 0.0, hook: 0.0 })
             .collect();
         self.door_cfg = p.mech.doors.clone();
+        self.comp.set_kind(p.mech.comp_stroke as f32);
         self.door.bp.bandpass(self.fs, 700.0, 0.8);
         self.door.hp.lowpass(self.fs, 2200.0, 0.7);
         self.air_pulse = p.mech.air_pulse.map(|r| [r[0] as f32, r[1] as f32]);
@@ -653,6 +658,40 @@ impl Engine {
         }
         for (i, hz) in self.aux_hz.iter_mut().enumerate() {
             *hz = p.mech.aux_tones.get(i).copied().unwrap_or(0.0) as f32;
+        }
+        let line: Vec<[f64; 2]> = p.ac.as_ref().map(|a| a.line.clone()).unwrap_or_default();
+        if line.len() != self.line.len() || line.iter().zip(&self.line).any(|(a, b)| a[0] as f32 != b.0 || a[1] as f32 != b.1) {
+            self.line = line.iter().map(|l| (l[0] as f32, l[1] as f32, Osc::default())).collect();
+        }
+        self.line_hum = p.ac.as_ref().map_or(0.0, |a| a.hum as f32);
+        if p.ac.is_none() {
+            self.line_on = false;
+        }
+    }
+
+    /// The line converter runs (the main breaker is closed on the AC supply).
+    pub fn set_line(&mut self, on: bool) {
+        self.line_on = on;
+    }
+
+    /// The sounds of a change of supply at a stand. To AC: the pantograph goes up and
+    /// meets the wire, then the main breaker closes. To DC: the breaker opens, then
+    /// the pantograph comes down. The times are estimates.
+    pub fn supply_change(&mut self, to_ac: bool) {
+        if to_ac {
+            self.hiss_top = Some(5000.0);
+            self.hiss(0.0, 1500.0, 900.0, 0.05, 0.9, 0.5, 0.09, 0.0, Bus::Aux);
+            self.thump(1.5, 140.0, 70.0, 0.06, 0.0, 0.14, 0.10, true, Bus::Aux);
+            self.click(1.5, 1.3, 1100.0, 1.4, 0.06, Bus::Aux);
+            self.thump(3.0, 210.0, 78.0, 0.05, 0.0, 0.10, 0.13, true, Bus::Aux);
+            self.click(3.0, 1.2, 900.0, 1.4, 0.10, Bus::Aux);
+        } else {
+            self.line_on = false;
+            self.thump(0.3, 210.0, 78.0, 0.05, 0.0, 0.10, 0.13, true, Bus::Aux);
+            self.click(0.3, 1.2, 900.0, 1.4, 0.10, Bus::Aux);
+            self.hiss_top = Some(5000.0);
+            self.hiss(1.2, 1500.0, 900.0, 0.05, 0.7, 0.5, 0.09, 0.0, Bus::Aux);
+            self.thump(2.2, 120.0, 60.0, 0.06, 0.0, 0.16, 0.09, true, Bus::Aux);
         }
     }
 
@@ -903,9 +942,8 @@ impl Engine {
             return;
         }
         self.comp_running = on;
-        if on {
-            self.next_stroke = self.t + 0.35;
-        } else {
+        self.comp.set(on);
+        if !on {
             // The unloader lets go.
             self.hiss(0.0, 2400.0, 1500.0, 0.008, 0.5, 0.4, 0.17, 0.0, Bus::Aux);
         }
@@ -965,11 +1003,12 @@ impl Engine {
             n: st.n,
             m: if hold { m.max(0.3) } else { m },
             depth: st.depth as f32,
+            sweep: st.sweep as f32,
             duty: st.duty as f32,
             f_base,
             // Flux ripple (radial force), torque ripple, phase ripple, common mode.
             // The dither haze uses the steady sum of the three phases.
-            mix: if mode == PulseMode::Rand { [0.0, 0.0, 0.0, 0.015, 1.1] } else { [0.61, 0.61, 0.0, 0.015, 0.0] },
+            mix: if mode == PulseMode::Rand && st.sweep <= 0.0 { [0.0, 0.0, 0.0, 0.015, 1.1] } else { [0.61, 0.61, 0.0, 0.015, 0.0] },
         });
         // Ripple is in proportion to the voltage at low modulation index, and a real
         // drive is not that quiet at a start: the motor current is at its largest
@@ -1233,27 +1272,7 @@ impl Engine {
         tg.hum = (0.008 + 0.020 * st.torque as f32) * if st.active { 1.0 } else { 0.35 };
         tg.aux_tone = 0.004;
         // Compressor: the motor spins up, the pump makes one stroke at a time.
-        let target = if self.comp_running { 1.0 } else { 0.0 };
-        self.comp_spin += (target - self.comp_spin) * ((if self.comp_running { 2.6 } else { 3.4 }) * dt).min(1.0);
-        let u = self.comp_spin;
         tg.comp_bus = 0.9 * airl;
-        tg.comp_motor_hz = 34.0 + 40.0 * u;
-        tg.comp_motor = 0.055 * u * u;
-        if u < 0.06 {
-            self.next_stroke = self.t + 0.2;
-        } else {
-            let period = 1.0 / (5.5 + 6.4 * u as f64);
-            if self.next_stroke < self.t {
-                self.next_stroke = self.t;
-            }
-            while self.next_stroke < self.t + dt as f64 {
-                let delay = (self.next_stroke - self.t) as f32;
-                let (r, hz, gj) = (self.rng.range(0.5, 0.72), self.rng.range(250.0, 360.0), self.rng.range(0.85, 1.15));
-                self.click(delay, r, hz, 1.7, 0.30 * u * gj * tg.comp_bus, Bus::Aux);
-                self.thump(delay, 96.0, 46.0, 0.075, 0.007, 0.12, 0.26 * u * tg.comp_bus, false, Bus::Aux);
-                self.next_stroke += period;
-            }
-        }
 
         // ---- listener and space ----
         // Train front relative to the platform listener. A train at a station stop
@@ -1486,8 +1505,18 @@ impl Engine {
                     aux += o.sine(hz, inv_fs) * tg.aux_tone;
                 }
             }
-            let saw = 2.0 * self.comp_osc.advance(tg.comp_motor_hz, inv_fs) - 1.0;
-            aux += self.comp_lp.tick(saw) * self.s_compm.tick(tg.comp_motor) * self.s_compb.tick(tg.comp_bus);
+            // Line converter and transformer, with a soft start and stop.
+            self.line_g += (if self.line_on { 1.0 } else { 0.0 } - self.line_g) * (6.0 * inv_fs);
+            if self.line_g > 1e-4 {
+                let (g, hum) = (self.line_g, self.line_hum);
+                for (hz, lv, o) in self.line.iter_mut() {
+                    aux += o.sine(*hz, inv_fs) * *lv * g * 0.012;
+                }
+                for (i, o) in self.line_hum_osc.iter_mut().enumerate() {
+                    aux += o.sine(100.0 * (i + 1) as f32, inv_fs) * [0.5, 0.2, 0.3][i] * g * hum * 0.03;
+                }
+            }
+            aux += self.comp.tick() * self.s_compb.tick(tg.comp_bus) * COMP_LEVEL;
 
             // ---- one-shot voices ----
             let mut joint = [0.0f32; 3];

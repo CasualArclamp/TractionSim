@@ -4,6 +4,7 @@
 //! both start the window from here.
 
 pub mod audio;
+pub mod comp;
 pub mod dsp;
 pub mod engine;
 pub mod gui;

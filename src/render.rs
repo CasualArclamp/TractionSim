@@ -22,6 +22,8 @@ pub struct Job {
     pub dry: bool,
     pub comp: CompMode,
     pub trace: bool,
+    /// Start on the AC supply (a train with two supplies).
+    pub ac: bool,
 }
 
 impl Default for Job {
@@ -40,6 +42,7 @@ impl Default for Job {
             dry: false,
             comp: CompMode::Off,
             trace: false,
+            ac: false,
         }
     }
 }
@@ -53,10 +56,12 @@ pub fn parse_script(s: &str) -> Result<Vec<(f32, usize)>, String> {
             let n = match n.trim().to_ascii_uppercase().as_str() {
                 "DO" => 100,
                 "DC" => 101,
+                "SAC" => 102,
+                "SDC" => 103,
                 _ => NOTCHES
                     .iter()
                     .position(|x| x.eq_ignore_ascii_case(n.trim()))
-                    .ok_or(format!("unknown step in '{p}' (EB B4 B3 B2 B1 N P1 P2 P3 P4, DO, DC)"))?,
+                    .ok_or(format!("unknown step in '{p}' (EB B4 B3 B2 B1 N P1 P2 P3 P4, DO, DC, SAC, SDC)"))?,
             };
             Ok((t, n))
         })
@@ -76,6 +81,7 @@ pub fn run(job: &Job, presets: &[Preset]) -> Result<String, String> {
     core.controls.scenery.jointed = !job.welded;
     core.controls.scenery.curves = job.curves;
     core.controls.comp = job.comp;
+    core.set_supply(job.ac, true);
     if job.dry {
         core.controls.mix.reverb = 0.0;
     }
@@ -110,6 +116,8 @@ pub fn run(job: &Job, presets: &[Preset]) -> Result<String, String> {
             core.command(match script[next].1 {
                 100 => Cmd::Doors(true),
                 101 => Cmd::Doors(false),
+                102 => Cmd::Supply(true),
+                103 => Cmd::Supply(false),
                 n => Cmd::Notch(n),
             });
             next += 1;

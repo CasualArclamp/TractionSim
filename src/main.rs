@@ -19,6 +19,7 @@ Render options:
   --secs N           length in seconds (default 60)
   --auto             automatic driver, station to station
   --script S         notch changes, for example \"1:P4,25:N,30:B3\"
+  --supply S         ac | dc, for a train with two supplies (default dc)
   --listener L       saloon | cab | platform
   --scene S          open | tunnel | mixed
   --welded           welded rail (no joints)
@@ -87,6 +88,14 @@ fn parse() -> Result<Args, String> {
             "--dry" => a.job.dry = true,
             "--compressor" => a.job.comp = sim::CompMode::On,
             "--trace" => a.job.trace = true,
+            "--supply" => {
+                a.gui.ac = false;
+                a.job.ac = match val("--supply")?.as_str() {
+                    "ac" => true,
+                    "dc" => false,
+                    o => return Err(format!("unknown supply '{o}' (ac, dc)")),
+                }
+            }
             "--mute" => a.gui.mute = true,
             "--touch" => a.gui.touch = true,
             "--shot" => a.gui.shot = Some(val("--shot")?.into()),
@@ -96,6 +105,7 @@ fn parse() -> Result<Args, String> {
             o => return Err(format!("unknown option '{o}' (--help shows the options)")),
         }
     }
+    a.gui.ac = a.job.ac;
     if preset_set {
         a.gui.preset = Some(a.job.preset.clone());
     }

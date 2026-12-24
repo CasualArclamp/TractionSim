@@ -19,6 +19,35 @@ pub struct Preset {
     pub train: Train,
     pub drive: Drive,
     pub mech: Mech,
+    /// A second supply: 25 kV AC from the overhead line. `drive` is then the plan on
+    /// the DC third rail. None = a train with one supply.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ac: Option<Ac>,
+}
+
+/// The train on the AC overhead line: its own pulse plan, and the sounds of the
+/// transformer and the line converter.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Ac {
+    pub drive: Drive,
+    /// Tones of the line converter, each `[Hz, level]`. They do not change with speed.
+    #[serde(default)]
+    pub line: Vec<[f64; 2]>,
+    /// Level of the transformer hum (100 Hz and its harmonics).
+    #[serde(default)]
+    pub hum: f64,
+}
+
+impl Preset {
+    /// The train as it is on one supply: on AC, `drive` is the AC plan.
+    pub fn on_supply(&self, ac: bool) -> Preset {
+        let mut p = self.clone();
+        if let (true, Some(a)) = (ac, &self.ac) {
+            p.drive = a.drive.clone();
+        }
+        p
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -67,6 +96,10 @@ pub struct Rand {
     pub depth: f64,
     #[serde(default = "one")]
     pub level: f64,
+    /// Swept carrier: the carrier goes from `fc * (1 - depth)` to `fc * (1 + depth)` as
+    /// a sawtooth, this many times each second. 0 = a random carrier.
+    #[serde(default)]
+    pub sweep: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -174,6 +207,10 @@ pub struct Mech {
     pub gear_res: f64,
     #[serde(default = "d045")]
     pub gear_mod: f64,
+    /// Strokes each second of a slow piston compressor (3.7 on a Class 315).
+    /// 0 = a fast machine with a 20 Hz shaft.
+    #[serde(default)]
+    pub comp_stroke: f64,
     /// Fixed tones of the auxiliary converter, Hz.
     #[serde(default)]
     pub aux_tones: Vec<f64>,
@@ -255,7 +292,7 @@ mod tests {
     #[test]
     fn built_in_list_parses() {
         let list: Vec<super::Preset> = serde_json::from_str(super::BUILT_IN).unwrap();
-        assert_eq!(list.len(), 16);
+        assert_eq!(list.len(), 17);
         assert!(list.iter().any(|p| p.drive.chopper.is_some()));
     }
 }

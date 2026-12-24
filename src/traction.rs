@@ -64,6 +64,8 @@ pub struct Carrier {
     pub mode: Mode,
     pub n: u32,
     pub depth: f64,
+    /// Sweeps of the carrier each second. 0 = no sweep.
+    pub sweep: f64,
 }
 
 impl Carrier {
@@ -75,14 +77,14 @@ impl Carrier {
             Mode::Chopper => "CHOP".into(),
             Mode::Off => "BYPASS".into(),
             Mode::Hold => if both { "CARRIER HOLD" } else { "BRAKE HOLD" }.into(),
-            Mode::Rand => "RANDOM PWM".into(),
+            Mode::Rand => if self.sweep > 0.0 { "SWEPT PWM" } else { "RANDOM PWM" }.into(),
         }
     }
 }
 
 /// Carrier frequency and pulse mode for an output frequency.
 pub fn carrier_for(drive: &Drive, f1: f64, kmh: f64, braking: bool) -> Carrier {
-    let c = |fc, mode, n| Carrier { fc, mode, n, depth: 0.0 };
+    let c = |fc, mode, n| Carrier { fc, mode, n, depth: 0.0, sweep: 0.0 };
     // Some drives pin the carrier to a fixed asynchronous value at low output
     // frequency, under braking only or in both directions.
     let bh = &drive.brake_hold;
@@ -108,6 +110,7 @@ pub fn carrier_for(drive: &Drive, f1: f64, kmh: f64, braking: bool) -> Carrier {
             mode: Mode::Rand,
             n: 0,
             depth: rd.depth,
+            sweep: rd.sweep,
         };
     }
     // Asynchronous segments: the carrier is linear across each segment in f1.
@@ -164,6 +167,7 @@ pub struct State {
     pub rpm: f64,
     pub duty: f64,
     pub depth: f64,
+    pub sweep: f64,
     pub braking: bool,
     pub regen: bool,
     pub regen_frac: f64,
@@ -379,6 +383,7 @@ pub fn step(preset: &Preset, st: &mut State, dt: f64) {
     st.mode = c.mode;
     st.n = c.n;
     st.depth = c.depth;
+    st.sweep = c.sweep;
 
     st.mod_index = (st.f1 / base_frequency(d).max(1.0)).min(1.0);
     // Chopper duty: the motor voltage follows the speed, plus the resistance drop at

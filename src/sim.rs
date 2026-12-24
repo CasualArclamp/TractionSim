@@ -32,6 +32,8 @@ impl Default for Controls {
 
 /// Time from the stop to the door close command in Auto run, s.
 const DWELL_S: f64 = 11.0;
+/// Time of a change of supply, s.
+const SUPPLY_S: f64 = 3.3;
 
 pub enum Cmd {
     Notch(usize),
@@ -39,6 +41,9 @@ pub enum Cmd {
     Auto(bool),
     /// Open (true) or close the doors. Only at a standstill.
     Doors(bool),
+    /// To the AC overhead line (true) or to the DC third rail. Only at a standstill,
+    /// and only on a train with two supplies.
+    Supply(bool),
     /// A different train: the state starts again.
     Select(Box<Preset>),
     /// The same train with edited parameters.
@@ -64,11 +69,20 @@ pub struct Snapshot {
     pub to_stop: f64,
     pub doors_open: bool,
     pub door_busy: bool,
+    /// The supply in use: true = AC. None = a train with one supply.
+    pub supply_ac: Option<bool>,
+    /// A change of supply is in progress.
+    pub supply_busy: bool,
 }
 
 pub struct Core {
     fs: f32,
     pub preset: Preset,
+    /// The preset on the present supply.
+    eff: Preset,
+    ac: bool,
+    supply_to: bool,
+    supply_t: f64,
     pub st: State,
     pub engine: Engine,
     pub controls: Controls,
@@ -94,6 +108,10 @@ impl Core {
         engine.apply_preset(&preset);
         Self {
             fs,
+            eff: preset.clone(),
+            ac: false,
+            supply_to: false,
+            supply_t: 0.0,
             preset,
             st: State::new(),
             engine,
@@ -122,6 +140,8 @@ impl Core {
             to_stop: self.stop_at - self.st.distance,
             doors_open: self.doors_open,
             door_busy: self.engine.door_busy(),
+            supply_ac: self.preset.ac.as_ref().map(|_| if self.supply_t > 0.0 { self.supply_to } else { self.ac }),
+            supply_busy: self.supply_t > 0.0,
         }
     }
 
@@ -130,6 +150,11 @@ impl Core {
         // Interlock: no power with open doors. The doors close first.
         if i > NOTCH_N && (self.doors_open || self.engine.door_busy()) {
             self.set_doors(false);
+            self.pending_notch = Some(i);
+            return;
+        }
+        // No power in a change of supply.
+        if i > NOTCH_N && self.supply_t > 0.0 {
             self.pending_notch = Some(i);
             return;
         }
@@ -157,6 +182,7 @@ impl Core {
     pub fn command(&mut self, c: Cmd) {
         match c {
             Cmd::Doors(open) => self.set_doors(open),
+            Cmd::Supply(ac) => self.set_supply(ac, false),
             Cmd::Notch(i) => self.set_notch(i),
             Cmd::NotchStep(d) => self.set_notch((self.st.notch as i32 + d).max(0) as usize),
             Cmd::Auto(on) => {
@@ -170,6 +196,9 @@ impl Core {
             }
             Cmd::Select(p) => {
                 self.preset = *p;
+                self.eff = self.preset.clone();
+                (self.ac, self.supply_t) = (false, 0.0);
+                self.engine.set_line(false);
                 let distance = self.st.distance;
                 self.st = State::new();
                 // Keep the place on the line, so the platform listener stays valid.
@@ -181,8 +210,26 @@ impl Core {
             }
             Cmd::Edit(p) => {
                 self.preset = *p;
-                self.engine.apply_preset(&self.preset);
+                self.eff = self.preset.on_supply(self.ac);
+                self.engine.apply_preset(&self.eff);
             }
+        }
+    }
+
+    /// Changes the supply. `now` = with no changeover time and no sounds (for renders).
+    pub fn set_supply(&mut self, ac: bool, now: bool) {
+        if self.preset.ac.is_none() || ac == self.ac || self.supply_t > 0.0 {
+            return;
+        }
+        if now {
+            self.ac = ac;
+            self.eff = self.preset.on_supply(ac);
+            self.engine.apply_preset(&self.eff);
+            self.engine.set_line(ac);
+        } else if self.st.kmh < 0.3 && self.st.notch <= NOTCH_N {
+            self.supply_to = ac;
+            self.supply_t = SUPPLY_S;
+            self.engine.supply_change(ac);
         }
     }
 
@@ -309,10 +356,19 @@ impl Core {
         {
             self.set_notch(n);
         }
+        if self.supply_t > 0.0 {
+            self.supply_t -= dt;
+            if self.supply_t <= 0.0 {
+                self.ac = self.supply_to;
+                self.eff = self.preset.on_supply(self.ac);
+                self.engine.apply_preset(&self.eff);
+                self.engine.set_line(self.ac);
+            }
+        }
         self.compressor_step(dt);
         self.st.regen_off = self.controls.regen_off;
-        traction::step(&self.preset, &mut self.st, dt);
-        self.engine.control(&self.preset, &self.st, dt as f32, &self.controls.scenery, &self.controls.mix);
+        traction::step(&self.eff, &mut self.st, dt);
+        self.engine.control(&self.eff, &self.st, dt as f32, &self.controls.scenery, &self.controls.mix);
         self.engine.render(&mut self.buf, &self.controls.mix);
         if !self.controls.power {
             self.buf.fill(0.0);

@@ -375,3 +375,89 @@ Sources in `samples\`: one inductor recording of each train (`c377_inductor_BRwY
 - Doors: close has beeps of 2100 Hz with a tone at 3164 Hz, period 520 ms, for 4 s. Open has two beeps of 2100 Hz.
 
 Estimates for the two trains: gear ratio, pole pairs, base speed, pinion teeth. The brake, air and wheel sounds are the S7 sounds. The model does not have the 3164 Hz tone of the Class 387 doors.
+
+## Class 700 Desiro City, Thameslink (`c700`, 2026-12-24)
+
+Recordings: an inductor recording (YouTube `Lhv1WYDZtWs`), a saloon recording on the AC
+section (`ZPfCPQik8_M`), a platform recording at a station where the supply changes
+(`Otwi5h7JLPU`), a short AC and DC comparison (`dNdaCkw9KTk`) and three door recordings.
+
+### Which sound is AC
+
+The saloon recording on the AC section starts with clean tones at 1350 and 2700 Hz. The
+inductor recording has the same tones, so it is an AC recording. At the changeover station a
+train arrives with the clean tones, lowers its pantograph and departs with a rough band.
+Thus the rough band is the DC sound.
+
+### AC drive (inductor recording)
+
+| f1 | Carrier |
+| --- | --- |
+| 0 to 27.5 Hz | 675 Hz. The strong lines are 1350 Hz +/- f1 |
+| 27.5 to 44.5 Hz | It goes up in a line from 675 to 721 Hz (687 Hz at 32 Hz, 709 Hz at 40 Hz) |
+| 44.5 to 100 Hz | 1000 Hz. The strong lines are 2000 Hz +/- f1 |
+| above 100 Hz | 15-pulse: the strong harmonics are 13 and 17. There is no one-pulse mode |
+
+- The same change points occur in braking: 100 Hz and about 44 Hz.
+- The largest f1 in the recording is 113 Hz.
+- Timing, recording and model: start to 46 Hz 22 s and 23 s; start to 100 Hz 58 s and 59 s.
+
+### Line converter (AC)
+
+- Inductor recording: fixed lines 100 Hz apart from 2950 to 3550 Hz, and near 3850 and 4100 Hz.
+- Platform recording, pantograph up: lines 100 Hz apart from 2700 to 3300 Hz, strongest at
+  3100 and 3200 Hz, and a second group from 5600 to 6000 Hz.
+- Saloon recording: a steady band at 1600 to 1640 Hz.
+
+The model has these tones: 1600, 1650, 2700 to 3300 and 5700 to 6000 Hz.
+
+### DC drive (platform recordings)
+
+- The carrier is swept. The band of the second carrier group goes from 2250 to 2625 Hz as a
+  rising sawtooth, with a period of 0.15 s (6.7 sweeps each second).
+- Thus the carrier goes from about 1125 to 1310 Hz.
+- The band moves up with speed: its centre is about 2385 Hz at a start and 2900 Hz at speed.
+- Model: carrier centre 1190 Hz at 0 Hz to 1390 Hz at 46 Hz, depth 7.5 %, 6.7 sweeps each second.
+
+### Doors
+
+- Close: a tone of 1898 Hz with harmonics at 3797 and 5695 Hz for about 5 s. Its level goes
+  up and down 6.7 times each second.
+- Open: three beeps of 1500 Hz and 3000 Hz, each about 0.6 s long, one each second.
+
+### Estimates and limits
+
+- Gear ratio 3.3, pole pairs, base speed and acceleration are estimates from the timing.
+- No recording shows the DC drive above f1 = 46 Hz. The model uses the AC plan there.
+- The times of the pantograph and breaker sounds are estimates.
+- The band at 1600 Hz can be the auxiliary converter and not the line converter. The model
+  plays it on AC only.
+- The brake, air and wheel sounds are the S7 sounds.
+
+## Compressor (2026-12-24)
+
+The saloon recordings have no clear compressor section. Two recordings of trains at a stand
+gave the data.
+
+### Class 321 (YouTube `r9NK1xrPA5A`): the fast machine
+
+- Run time 31.5 s. The speed reaches its steady value in about 2 s and goes a little past it.
+- Lines 20 Hz apart (40, 60, 80, 100 Hz). In the range 100 to 2500 Hz the strong lines are 60 Hz apart.
+- Third-octave levels: the strongest bands are 80 to 100 Hz, 200 Hz and 500 to 630 Hz.
+- The machine stops in less than 1 s.
+
+### Class 315 (YouTube `Pa5DU804PwQ`): the slow machine
+
+- Run time 45 s.
+- 3.69 bursts each second. The level change is deep (0.77 of the mean level).
+- Each burst is about 0.1 s long. The bands at 200 and 250 Hz have most of the energy.
+- A motor tone goes up to 840 Hz at the start and stays at 800 Hz.
+
+### Use in the model
+
+- Slow machine: 1992, 1996 and 1995 Tube Stock, IMU and SMU trains, Generic GTO and the
+  thyristor chopper train.
+- Fast machine: all other trains.
+- The level of the new compressor is equal to the old level within 2 dB.
+- The recordings of the Class 345, the 1992 Stock and the 1960 Stock (`Ut8GkuTz-JI`,
+  `AX_b9qLwqqw`, `u_pWOHGuYVc`) show no clear compressor pattern, and I did not use them.

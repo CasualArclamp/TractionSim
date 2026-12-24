@@ -27,6 +27,7 @@ The top row shows the trains. The status box at the top right shows the pulse mo
 | `B` | Emergency brake |
 | `R` | Auto run on or off |
 | `G` | Regenerative brake on or off |
+| `V` | Change the supply (a train with two supplies, at a stand) |
 | `1` to `9`, `0` | Select train 1 to 10 |
 
 ## Listener
@@ -65,7 +66,8 @@ tractionsim --list
 | `--preset ID` | The train. `--list` shows the IDs |
 | `--secs N` | Length in seconds |
 | `--auto` | Automatic driver |
-| `--script S` | Notch changes at given times, in seconds |
+| `--script S` | Notch changes at given times, in seconds. `DO` and `DC` open and close the doors. `SAC` and `SDC` change the supply |
+| `--supply S` | `ac` or `dc`: the supply at the start, for a train with two supplies |
 | `--listener L` | `saloon`, `cab` or `platform` |
 | `--scene S` | `open`, `tunnel` or `mixed` |
 | `--welded` | No rail joints |
@@ -85,3 +87,18 @@ tractionsim --list
 - The line at the bottom of the window shows the two stations and the train between them. The
   train bar is green while the doors are open.
 - In a `--script`, `DO` opens the doors and `DC` closes them, for example `20:DO,26:DC`.
+
+## Supply: AC and DC
+
+The Class 700 has two supplies. The `SUPPLY` section shows below the master controller for
+such a train only. On the phone layout it is in the `MENU` sheet.
+
+- `DC 750 V third rail`: the drive uses a swept carrier. This is the supply at the start.
+- `AC 25 kV overhead`: the drive uses clean carriers, and you hear the line converter.
+
+Stop the train and set the master controller to `N` before you change the supply. The change
+takes about 3 seconds. You hear the pantograph and the main breaker. Power is not available
+during the change. The carrier chart shows the plan of the present supply.
+
+The drive editor changes the DC plan only. Change `presets.json` to edit the AC plan (the
+data item `ac`).

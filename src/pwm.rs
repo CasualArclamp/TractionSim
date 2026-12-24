@@ -39,6 +39,8 @@ pub struct PwmIn {
     pub m: f32,
     /// Dither depth for randomised PWM, as a fraction of the carrier.
     pub depth: f32,
+    /// Sweeps of the carrier each second (a sawtooth of `depth`). 0 = random dither.
+    pub sweep: f32,
     /// Chopper duty cycle.
     pub duty: f32,
     /// Output frequency at which the drive reaches full voltage.
@@ -56,6 +58,7 @@ pub struct Pwm {
     car: f64,
     /// Carrier rate factor in randomised PWM, new for each half period.
     jitter: f64,
+    saw: f64,
     rng: Rng,
     prev: [f32; 3],
     prev_chop: f32,
@@ -105,6 +108,7 @@ impl Pwm {
             theta: rng.uni() as f64,
             car: rng.uni() as f64,
             jitter: 1.0,
+            saw: 0.0,
             rng,
             prev: [0.0; 3],
             prev_chop: 0.0,
@@ -159,6 +163,14 @@ impl Pwm {
             Mode::Sync => {
                 // Locked: N carrier periods in one period of the fundamental.
                 self.car = p.n as f64 * self.theta;
+            }
+            Mode::Rand if p.sweep > 0.0 => {
+                // Swept carrier (Class 700 on DC): a rising sawtooth of the carrier rate.
+                self.saw += p.sweep as f64 * dt;
+                if self.saw >= 1.0 {
+                    self.saw -= 1.0;
+                }
+                self.car += p.fc as f64 * (1.0 + p.depth as f64 * (2.0 * self.saw - 1.0)) * detune * dt;
             }
             Mode::Rand => {
                 // A new carrier rate for each half period. The sum of two uniform
@@ -272,7 +284,7 @@ mod tests {
     }
 
     fn input(mode: Mode, f1: f32, fc: f32, n: u32, m: f32) -> PwmIn {
-        PwmIn { f1, fc, mode, n, m, depth: 0.0, duty: 0.5, f_base: 60.0, mix: [0.0, 0.0, 1.0, 0.0, 0.0] }
+        PwmIn { f1, fc, mode, n, m, depth: 0.0, sweep: 0.0, duty: 0.5, f_base: 60.0, mix: [0.0, 0.0, 1.0, 0.0, 0.0] }
     }
 
     /// Phase ripple of asynchronous sine PWM: `fc +/- 2 f1` and `2 fc +/- f1` are
