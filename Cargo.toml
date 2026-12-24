@@ -1,21 +1,33 @@
 [package]
 name = "tractionsim"
 description = "Train traction sound simulator: the sound of a VVVF drive, computed from its PWM waveform"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/CasualArclamp/TractionSim"
 rust-version = "1.95"
 
+[workspace]
+members = [".", "apps/tractionsim-android"]
+default-members = ["."]
+
 [dependencies]
-# The glow (OpenGL) renderer, as DecSAT, DecAero and QSB.
-eframe = { version = "0.36.2", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
 cpal = "0.18.2"
 hound = "3.5.1"
 rustfft = "6.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 image = { version = "0.25.10", default-features = false, features = ["png"] }
+
+# A desktop: the glow (OpenGL) renderer, as DecSAT, DecAero and QSB.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+eframe = { version = "0.36.2", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+
+# Android (started by apps/tractionsim-android): a native activity for a window.
+[target.'cfg(target_os = "android")'.dependencies]
+eframe = { version = "0.36.2", default-features = false, features = ["default_fonts", "glow", "android-native-activity"] }
+# Only for the type of the handle Android gives a native program (the same winit eframe uses).
+winit = { version = "0.30", default-features = false, features = ["android-native-activity"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_System_Console"] }

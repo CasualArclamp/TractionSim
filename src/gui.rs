@@ -68,7 +68,16 @@ pub struct Options {
     pub auto: bool,
     pub shot: Option<PathBuf>,
     pub after: f32,
+    /// The phone layout: large controls, one screen, a menu for the settings.
+    pub touch: bool,
+    /// Where recordings go. `None`: a folder next to the program.
+    pub data_dir: Option<PathBuf>,
+    #[cfg(target_os = "android")]
+    pub android_app: Option<AndroidApp>,
 }
+
+#[cfg(target_os = "android")]
+pub use winit::platform::android::activity::AndroidApp;
 
 struct Shot {
     path: PathBuf,
@@ -109,22 +118,35 @@ struct App {
     osc_theta: f64,
     osc_seed: u32,
     osc_frame: u32,
+    touch: bool,
+    data_dir: Option<PathBuf>,
+    /// Phone layout: the settings sheet is open.
+    sheet: bool,
 }
 
-pub fn run(list: Vec<Preset>, source: String, o: Options) -> eframe::Result {
-    let mut viewport =
-        egui::ViewportBuilder::default().with_inner_size([1500.0, 900.0]).with_min_inner_size([1180.0, 640.0]).with_title("TractionSim");
+pub fn run(list: Vec<Preset>, source: String, #[allow(unused_mut)] mut o: Options) -> eframe::Result {
+    let mut viewport = if o.touch {
+        // A phone screen, for a check of the phone layout on a desktop.
+        egui::ViewportBuilder::default().with_inner_size([900.0, 405.0]).with_title("TractionSim")
+    } else {
+        egui::ViewportBuilder::default().with_inner_size([1500.0, 900.0]).with_min_inner_size([1180.0, 640.0]).with_title("TractionSim")
+    };
     if let Ok(icon) = image::load_from_memory(include_bytes!("../assets/icon.png")) {
         let icon = icon.to_rgba8();
         viewport = viewport.with_icon(egui::IconData { width: icon.width(), height: icon.height(), rgba: icon.into_raw() });
     }
-    let options = eframe::NativeOptions { viewport, ..Default::default() };
+    #[allow(unused_mut)]
+    let mut options = eframe::NativeOptions { viewport, ..Default::default() };
+    #[cfg(target_os = "android")]
+    {
+        options.android_app = o.android_app.take();
+    }
     eframe::run_native(
         "TractionSim",
         options,
         Box::new(move |cc| {
             cc.egui_ctx.set_theme(egui::Theme::Dark);
-            style(&cc.egui_ctx);
+            style(&cc.egui_ctx, o.touch);
             let sel = o
                 .preset
                 .as_ref()
@@ -135,6 +157,7 @@ pub fn run(list: Vec<Preset>, source: String, o: Options) -> eframe::Result {
                 .or_else(|| list.iter().position(|p| p.id == "lus7"))
                 .unwrap_or(0);
             let shared = Shared::new();
+            shared.follow_window.store(cfg!(target_os = "android"), Ordering::Relaxed);
             shared.mute.store(o.mute, Ordering::Relaxed);
             let (output, status, status_bad) = match Output::start(shared.clone(), list[sel].clone()) {
                 Ok(out) => (Some(out), format!("Presets: {source}"), false),
@@ -170,6 +193,9 @@ pub fn run(list: Vec<Preset>, source: String, o: Options) -> eframe::Result {
                 osc_theta: 0.0,
                 osc_seed: 1,
                 osc_frame: 0,
+                touch: o.touch,
+                data_dir: o.data_dir.clone(),
+                sheet: false,
             }))
         }),
     )
@@ -180,13 +206,21 @@ fn sweeps(p: &Preset) -> [Vec<SweepPoint>; 2] {
 }
 
 /// The DecSAT theme: one dark grey, monospace text, almost square corners.
-fn style(ctx: &egui::Context) {
+fn style(ctx: &egui::Context, touch: bool) {
     ctx.all_styles_mut(|s| {
+        let k = if touch { 1.1 } else { 1.0 };
         for (ts, size) in [(TextStyle::Body, 12.0), (TextStyle::Button, 12.0), (TextStyle::Small, 10.5), (TextStyle::Monospace, 12.0), (TextStyle::Heading, 14.0)] {
-            s.text_styles.insert(ts, FontId::new(size, FontFamily::Monospace));
+            s.text_styles.insert(ts, FontId::new(size * k, FontFamily::Monospace));
         }
         s.spacing.item_spacing = vec2(6.0, 4.0);
         s.spacing.slider_width = 150.0;
+        if touch {
+            // Controls a finger can hit.
+            s.spacing.interact_size = vec2(44.0, 30.0);
+            s.spacing.button_padding = vec2(8.0, 7.0);
+            s.spacing.item_spacing = vec2(8.0, 7.0);
+            s.spacing.scroll.bar_width = 12.0;
+        }
         let v = &mut s.visuals;
         v.panel_fill = BG;
         v.window_fill = BG;
@@ -277,7 +311,10 @@ impl App {
             }
             return;
         }
-        let dir = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("recordings"))).unwrap_or_else(|| "recordings".into());
+        let dir = match &self.data_dir {
+            Some(d) => d.join("recordings"),
+            None => std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("recordings"))).unwrap_or_else(|| "recordings".into()),
+        };
         if let Err(e) = std::fs::create_dir_all(&dir) {
             return self.say(format!("Cannot make {}: {e}", dir.display()), true);
         }
@@ -683,6 +720,126 @@ impl App {
         p.add(egui::Shape::line(l2, Stroke::new(1.0, TRACE)));
     }
 
+    /// The phone layout ("Cab"): the lever at the left thumb, then the dial, the
+    /// pulses, the spectrum and the waterfall. The settings are in a sheet at the right.
+    fn ui_touch(&mut self, ui: &mut Ui) {
+        let plain = |fill: Color32, m: i8| Frame::new().fill(fill).inner_margin(Margin::same(m));
+        let st = self.snap.st.clone();
+        let auto = self.snap.auto != AutoPhase::Idle;
+        egui::Panel::top("t_top").frame(plain(BAR, 5)).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                let mut pick = None;
+                egui::ComboBox::from_id_salt("t_train").selected_text(RichText::new(&self.edit.name).color(AMBER).strong()).width(210.0).height(280.0).show_ui(ui, |ui| {
+                    for (i, p) in self.presets.iter().enumerate() {
+                        if ui.selectable_label(i == self.sel, &p.name).clicked() {
+                            pick = Some(i);
+                        }
+                    }
+                });
+                if let Some(i) = pick {
+                    self.select(i);
+                }
+                let (colour, tint) = if st.active { (OK, OK_BG) } else { (MUTED, BG) };
+                let label = traction::Carrier { fc: st.fc, mode: st.mode, n: st.n, depth: st.depth }.label(self.edit.drive.brake_hold.both);
+                let text = if st.active { format!("{label} · f1 {:.1} Hz", st.f1) } else { "INVERTER OFF".to_string() };
+                Frame::new().fill(tint).corner_radius(3).inner_margin(Margin::symmetric(8, 4)).show(ui, |ui| {
+                    ui.label(RichText::new(text).color(colour));
+                });
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if chip(ui, "MENU", self.sheet) {
+                        self.sheet = !self.sheet;
+                    }
+                    let doors = match (self.snap.doors_open, self.snap.door_busy) {
+                        (true, true) => "Doors OPENING",
+                        (true, false) => "Doors OPEN",
+                        (false, true) => "Doors CLOSING",
+                        (false, false) => "Doors CLOSED",
+                    };
+                    if chip(ui, doors, self.snap.doors_open) {
+                        self.shared.send(Cmd::Doors(!self.snap.doors_open));
+                    }
+                    if chip(ui, "Auto run", auto) {
+                        self.shared.send(Cmd::Auto(!auto));
+                    }
+                });
+            });
+        });
+        egui::Panel::bottom("t_line").frame(plain(BG, 4)).show(ui, |ui| self.line_strip(ui));
+        egui::Panel::left("t_lever").frame(plain(BG, 5)).resizable(false).default_size(92.0).show(ui, |ui| {
+            let gap = 3.0;
+            ui.spacing_mut().item_spacing.y = gap;
+            ui.spacing_mut().button_padding.y = 0.0;
+            ui.spacing_mut().interact_size.y = 16.0;
+            let n = NOTCHES.len();
+            let h = ((ui.available_height() - gap * (n - 1) as f32) / n as f32).max(20.0);
+            let w = ui.available_width();
+            for i in (0..n).rev() {
+                let on = st.notch == i;
+                let colour = if on {
+                    Color32::WHITE
+                } else if i < NOTCH_N {
+                    Color32::from_rgb(0xe8, 0xa0, 0x9a)
+                } else if i > NOTCH_N {
+                    Color32::from_rgb(0xa8, 0xd8, 0xb0)
+                } else {
+                    TEXT
+                };
+                let b = egui::Button::new(RichText::new(NOTCHES[i]).color(colour).strong().size(15.0)).selected(on).min_size(vec2(w, h));
+                if ui.add_sized(vec2(w, h), b).clicked() {
+                    if auto {
+                        self.shared.send(Cmd::Auto(false));
+                    }
+                    self.shared.send(Cmd::Notch(i));
+                }
+            }
+        });
+        if self.sheet {
+            egui::Panel::right("t_sheet").frame(plain(BG, 8)).resizable(false).default_size(340.0).show(ui, |ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    heading(ui, "TRAIN");
+                    ui.label(RichText::new(format!("{} · {}", self.edit.operator, self.edit.device)).color(MUTED));
+                    ui.label(RichText::new(if st.braking { "Brake effort" } else { "Tractive effort" }).color(MUTED));
+                    level_bar(ui, st.torque as f32, if st.braking { FAULT } else { OK }, &format!("{:.0} %", st.torque * 100.0));
+                    ui.label(RichText::new("Brake cylinder").color(MUTED));
+                    level_bar(ui, st.bc as f32, TRACE, &format!("{:.0} %", st.bc * 100.0));
+                    ui.horizontal_wrapped(|ui| {
+                        let on = self.controls.power;
+                        if chip(ui, if on { "POWER ON" } else { "POWER OFF" }, on) {
+                            self.controls.power = !on;
+                        }
+                        if chip(ui, if self.controls.regen_off { "Regen OFF" } else { "Regen ON" }, !self.controls.regen_off) {
+                            self.controls.regen_off = !self.controls.regen_off;
+                        }
+                        let (label, next) = match self.controls.comp {
+                            CompMode::Auto => ("Compressor AUTO", CompMode::On),
+                            CompMode::On => ("Compressor ON", CompMode::Off),
+                            CompMode::Off => ("Compressor OFF", CompMode::Auto),
+                        };
+                        if chip(ui, label, self.snap.comp_running) {
+                            self.controls.comp = next;
+                        }
+                    });
+                    if !self.status.is_empty() {
+                        ui.label(RichText::new(&self.status).color(if self.status_bad { FAULT } else { MUTED }).small());
+                    }
+                    rule(ui);
+                    self.mixer(ui);
+                    rule(ui);
+                    self.editor(ui);
+                });
+            });
+        }
+        egui::CentralPanel::default().frame(plain(BG, 5)).show(ui, |ui| {
+            ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
+            let top = (ui.available_height() * 0.36).clamp(96.0, 150.0);
+            ui.horizontal(|ui| {
+                self.dial(ui, vec2((top * 1.6).min(ui.available_width() * 0.45), top));
+                self.pulse_scope(ui, top);
+            });
+            self.scope(ui);
+        });
+    }
+
     /// Carrier frequency against speed, with one colour for each pulse mode.
     fn carrier_chart(&self, ui: &mut Ui, height: f32) {
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
@@ -1043,6 +1200,7 @@ impl eframe::App for App {
         if let Some(s) = self.shared.snap.lock().unwrap().clone() {
             self.snap = s;
         }
+        self.shared.frames.fetch_add(1, Ordering::Relaxed);
         let fresh: Vec<f32> = self.shared.scope.lock().unwrap().drain(..).collect();
         self.analyser.feed(fresh.into_iter());
         self.screenshot(ctx);
@@ -1052,6 +1210,14 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         self.keys(ui);
         let plain = |fill: Color32, m: i8| Frame::new().fill(fill).inner_margin(Margin::same(m));
+        if self.touch {
+            self.ui_touch(ui);
+            let mut shared = self.shared.controls.lock().unwrap();
+            if *shared != self.controls {
+                *shared = self.controls;
+            }
+            return;
+        }
         egui::Panel::top("top").frame(plain(BAR, 6)).show(ui, |ui| self.top_bar(ui));
         egui::Panel::top("trains").frame(plain(BG, 6)).show(ui, |ui| self.trains(ui));
         egui::Panel::bottom("line").frame(plain(BG, 6)).show(ui, |ui| self.line_strip(ui));

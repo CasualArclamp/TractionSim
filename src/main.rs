@@ -5,18 +5,8 @@
 //! window (see `render.rs`).
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
-mod audio;
-mod dsp;
-mod engine;
-mod gui;
-mod presets;
-mod pwm;
-mod render;
-mod sim;
-mod spectro;
-mod traction;
-
-use engine::{Listener, Scene};
+use tractionsim::engine::{Listener, Scene};
+use tractionsim::{gui, presets, render, sim};
 
 const HELP: &str = "\
 TractionSim - train traction sound simulator
@@ -42,6 +32,7 @@ Window options:
   --preset ID        start with this train
   --mute             start with the sound off
   --auto             start the automatic driver
+  --touch            the phone layout, in a window of phone size
   --shot FILE.png    save a picture of the window after --after seconds, then exit
 ";
 
@@ -97,6 +88,7 @@ fn parse() -> Result<Args, String> {
             "--compressor" => a.job.comp = sim::CompMode::On,
             "--trace" => a.job.trace = true,
             "--mute" => a.gui.mute = true,
+            "--touch" => a.gui.touch = true,
             "--shot" => a.gui.shot = Some(val("--shot")?.into()),
             "--after" => a.gui.after = val("--after")?.parse().map_err(|_| "--after needs a number")?,
             "--list" => a.list = true,

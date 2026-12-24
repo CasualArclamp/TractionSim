@@ -2400,7 +2400,7 @@ checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
 
 [[package]]
 name = "tractionsim"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cpal",
  "eframe",
@@ -2410,7 +2410,16 @@ dependencies = [
  "serde",
  "serde_json",
  "windows-sys 0.61.2",
+ "winit",
  "winresource",
+]
+
+[[package]]
+name = "tractionsim-android"
+version = "0.2.0"
+dependencies = [
+ "libc",
+ "tractionsim",
 ]
 
 [[package]]

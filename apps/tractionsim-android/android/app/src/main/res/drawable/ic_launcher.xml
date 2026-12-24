@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A PWM pulse train over a dark square, in the DecSAT colours. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#1B1B1B" android:pathData="M0,0h108v108h-108z" />
+    <path
+        android:strokeColor="#FFB028"
+        android:strokeWidth="3"
+        android:strokeLineJoin="miter"
+        android:pathData="M20,66 L26,66 L26,42 L30,42 L30,66 L36,66 L36,42 L44,42 L44,66 L48,66 L48,42 L60,42 L60,66 L64,66 L64,42 L72,42 L72,66 L78,66 L78,42 L82,42 L82,66 L88,66" />
+    <path
+        android:strokeColor="#6FB6FF"
+        android:strokeWidth="2"
+        android:pathData="M20,54 C32,30 44,30 54,54 C64,78 76,78 88,54" />
+</vector>

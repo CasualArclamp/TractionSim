@@ -74,6 +74,7 @@ tractionsim --list
 | `--dry` | No reflections |
 | `--trace` | Print the drive state each second |
 | `--mute` | Window: no sound at the sound card |
+| `--touch` | Window: the phone layout, in a window of phone size |
 | `--shot FILE.png --after N` | Window: save a picture after N seconds, then stop |
 
 ## Doors, Auto run and the position line

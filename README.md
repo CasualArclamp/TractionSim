@@ -3,7 +3,7 @@
 TractionSim is a sound simulator for electric train traction drives. You drive a train with a
 master controller and you hear the inverter, the motors, the gears, the wheels and the brakes.
 
-It is a stand-alone Windows program, written in Rust. It replaces the web "GTO Traction Sound
+It is a stand-alone Windows program, written in Rust. It also has an Android app. It replaces the web "GTO Traction Sound
 Simulator" and has a more physical sound model.
 
 ![The TractionSim window](docs/window.png)
@@ -28,6 +28,7 @@ Simulator" and has a more physical sound model.
 
 - [docs/USAGE.md](docs/USAGE.md): the window, the keys and the command line.
 - [docs/MODEL.md](docs/MODEL.md): the sound model.
+- [docs/ANDROID.md](docs/ANDROID.md): the Android app.
 - [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md): the recordings and the measured values.
 
 ## Licence

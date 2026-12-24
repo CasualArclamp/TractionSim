@@ -1,0 +1,17 @@
+[package]
+name = "tractionsim-android"
+description = "TractionSim on Android: the phone layout of the window in a native activity"
+version = "0.2.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/CasualArclamp/TractionSim"
+rust-version = "1.95"
+
+# A shared library that the Android activity loads (android/ has the Gradle project).
+# On other systems it builds to an empty library. (Layout as DecAero's Android app.)
+[lib]
+crate-type = ["cdylib"]
+
+[target.'cfg(target_os = "android")'.dependencies]
+tractionsim = { path = "../.." }
+libc = "0.2"

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- No Java code: Android's own NativeActivity loads the Rust library. -->
+    <application
+        android:label="TractionSim"
+        android:icon="@drawable/ic_launcher"
+        android:hasCode="false"
+        android:theme="@style/TractionSim">
+        <!-- Landscape only. No change of configuration must start the native program
+             again: the program does not stop cleanly when Android destroys the activity. -->
+        <activity
+            android:name="android.app.NativeActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|density|layoutDirection|fontScale|colorMode|fontWeightAdjustment">
+            <!-- The Rust library to load: libtractionsim_android.so. -->
+            <meta-data android:name="android.app.lib_name" android:value="tractionsim_android" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

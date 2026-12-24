@@ -20,6 +20,11 @@ pub struct Shared {
     pub rate: AtomicU32,
     /// Silence at the sound card only. The scope and the recorder still get the sound.
     pub mute: AtomicBool,
+    /// The window adds one for each frame that it draws.
+    pub frames: AtomicU32,
+    /// Stop the simulator and the sound when the window does not draw (a phone app in
+    /// the background).
+    pub follow_window: AtomicBool,
 }
 
 impl Shared {
@@ -32,6 +37,8 @@ impl Shared {
             rec: Mutex::new(None),
             rate: AtomicU32::new(48_000),
             mute: AtomicBool::new(false),
+            frames: AtomicU32::new(0),
+            follow_window: AtomicBool::new(false),
         })
     }
     pub fn send(&self, c: Cmd) {
@@ -70,7 +77,22 @@ where
     T: cpal::SizedSample + cpal::FromSample<f32>,
 {
     let mut buf: Vec<f32> = Vec::new();
+    let (mut seen, mut idle) = (0u32, 0usize);
     move |data: &mut [T], _| {
+        // No clock here: count the sound frames since the window last drew.
+        let now = shared.frames.load(Ordering::Relaxed);
+        if now != seen {
+            seen = now;
+            idle = 0;
+        } else {
+            idle = idle.saturating_add(data.len() / channels.max(1));
+        }
+        if shared.follow_window.load(Ordering::Relaxed) && idle > shared.rate.load(Ordering::Relaxed) as usize / 2 {
+            for o in data.iter_mut() {
+                *o = T::from_sample(0.0f32);
+            }
+            return;
+        }
         // Never wait in the callback: take what is free, leave the rest for the next call.
         if let Ok(mut q) = shared.cmds.try_lock() {
             for c in q.drain(..) {
