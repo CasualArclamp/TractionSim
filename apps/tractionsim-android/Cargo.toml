@@ -1,7 +1,7 @@
 [package]
 name = "tractionsim-android"
 description = "TractionSim on Android: the phone layout of the window in a native activity"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/CasualArclamp/TractionSim"
