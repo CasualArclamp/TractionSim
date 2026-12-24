@@ -299,6 +299,8 @@ The Generic IGBT train keeps the electric brake to 5 km/h.
 The friction brake replaces it from 5 km/h to 2 km/h (`train.blendHi` = 5, `train.blendLo` = 2).
 This is a choice of the user. The other trains keep their values.
 
+The two IMU and SMU trains (`qrimu`, `qrsmu`) have the same values from 2026-12-24, also a choice of the user. Before, their change was from 13 km/h to 5 km/h.
+
 ## 1992 Tube Stock: chopper drive (2026-12-24)
 
 Source: `central_1992_inside.flac` (saloon, two starts and one stop).
