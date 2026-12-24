@@ -1,5 +1,7 @@
 # TractionSim
 
+[![release](https://img.shields.io/github/v/release/CasualArclamp/TractionSim?logo=github&label=release)](https://github.com/CasualArclamp/TractionSim/releases/latest) [![downloads](https://img.shields.io/github/downloads/CasualArclamp/TractionSim/total?logo=github&label=downloads)](https://github.com/CasualArclamp/TractionSim/releases)
+
 TractionSim is a sound simulator for electric train traction drives. You drive a train with a
 master controller and you hear the inverter, the motors, the gears, the wheels and the brakes.
 
@@ -19,10 +21,12 @@ Simulator" and has a more physical sound model.
 
 ## Use
 
-1. Run `scripts\build-portable.ps1`. The script writes `exe\tractionsim.exe`.
-2. Start `exe\tractionsim.exe`.
+1. Download `tractionsim.exe` from the [latest release](https://github.com/CasualArclamp/TractionSim/releases/latest).
+2. Start `tractionsim.exe`.
 3. Select a train in the top row.
 4. Push `Up` and `Down` to move the master controller, or select `Auto run`.
+
+To build the program from the source, run `scripts\build-portable.ps1`. The script writes `exe\tractionsim.exe`.
 
 ## More information
 
