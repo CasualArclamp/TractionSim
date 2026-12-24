@@ -105,6 +105,10 @@ struct App {
     status_bad: bool,
     shot: Option<Shot>,
     started: Instant,
+    /// Pulse oscilloscope: angle of the fundamental at the left edge, and the dither seed.
+    osc_theta: f64,
+    osc_seed: u32,
+    osc_frame: u32,
 }
 
 pub fn run(list: Vec<Preset>, source: String, o: Options) -> eframe::Result {
@@ -163,6 +167,9 @@ pub fn run(list: Vec<Preset>, source: String, o: Options) -> eframe::Result {
                 status_bad,
                 shot: o.shot.map(|path| Shot { path, after: o.after, requested: None }),
                 started: Instant::now(),
+                osc_theta: 0.0,
+                osc_seed: 1,
+                osc_frame: 0,
             }))
         }),
     )
@@ -540,6 +547,140 @@ impl App {
                 ui.end_row();
             }
         });
+    }
+
+    /// Oscilloscope of the inverter pulses, from the same comparator rule as `pwm.rs`.
+    /// Lanes: reference and carrier, the switch state of phase A, the voltage A to B.
+    /// Locked modes trigger on the fundamental. Free-running modes trigger on the
+    /// carrier, and the reference moves slowly through the picture.
+    fn pulse_scope(&mut self, ui: &mut Ui, height: f32) {
+        let width = ui.available_width().max(60.0);
+        let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
+        let p = ui.painter_at(rect);
+        p.rect_filled(rect, 0.0, SCOPE_BG);
+        let font = FontId::monospace(10.0);
+        let st = self.snap.st.clone();
+        let dt = ui.input(|i| i.stable_dt).min(0.1) as f64;
+        let chopper = st.mode == Mode::Chopper;
+        let on = st.active && st.mode != Mode::Off && (st.f1 > 0.05 || chopper);
+        let locked = matches!(st.mode, Mode::Sync | Mode::OnePulse);
+        let (f1, fc) = (st.f1.max(0.05), st.fc.max(1.0));
+        // Time across the picture.
+        let span = if chopper {
+            6.0 / fc
+        } else if st.mode == Mode::OnePulse {
+            2.0 / f1
+        } else if locked {
+            1.0 / f1
+        } else {
+            (1.0 / f1).min(14.0 / fc)
+        };
+        if locked {
+            self.osc_theta = 0.0;
+        } else {
+            self.osc_theta = (self.osc_theta + f1.min(0.12) * dt).fract();
+        }
+        self.osc_frame = self.osc_frame.wrapping_add(1);
+        if self.osc_frame.is_multiple_of(8) {
+            self.osc_seed = self.osc_seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        }
+        p.text(pos2(rect.left() + 6.0, rect.top() + 3.0), Align2::LEFT_TOP, "PULSES", font.clone(), AMBER);
+        let note = if !on {
+            "inverter off".to_string()
+        } else if span >= 0.001 {
+            format!("{:.1} ms", span * 1000.0)
+        } else {
+            format!("{:.0} us", span * 1e6)
+        };
+        p.text(pos2(rect.right() - 6.0, rect.top() + 3.0), Align2::RIGHT_TOP, note, font.clone(), MUTED);
+        let plot = Rect::from_min_max(pos2(rect.left() + 30.0, rect.top() + 18.0), pos2(rect.right() - 6.0, rect.bottom() - 5.0));
+        let lane_h = plot.height() / 3.0;
+        let lane = |i: usize| {
+            let top = plot.top() + lane_h * i as f32;
+            (top + lane_h * 0.5, lane_h * 0.5 - 4.0)
+        };
+        let names = if chopper { ["saw", "sw", "i"] } else { ["ref", "A", "A-B"] };
+        for (i, name) in names.iter().enumerate() {
+            let (mid, _) = lane(i);
+            p.hline(plot.x_range(), mid, Stroke::new(1.0, Color32::from_gray(0x26)));
+            p.text(pos2(plot.left() - 4.0, mid), Align2::RIGHT_CENTER, *name, font.clone(), MUTED);
+        }
+        if !on {
+            return;
+        }
+        let n = ((plot.width() * ui.ctx().pixels_per_point()) as usize * 4).clamp(64, 8192);
+        let x = |i: usize| plot.left() + plot.width() * i as f32 / (n - 1) as f32;
+        let colour = mode_colour(st.mode);
+        let mut l0: Vec<egui::Pos2> = Vec::with_capacity(n);
+        let mut l0b: Vec<egui::Pos2> = Vec::with_capacity(n);
+        let mut l1: Vec<egui::Pos2> = Vec::with_capacity(n);
+        let mut l2: Vec<egui::Pos2> = Vec::with_capacity(n);
+        let (m0, h0) = lane(0);
+        let (m1, h1) = lane(1);
+        let (m2, h2) = lane(2);
+        let step = span / (n - 1) as f64;
+        if chopper {
+            let duty = st.duty.clamp(0.0, 1.0) as f32;
+            let mut cur = 0.0f32;
+            let mut ripple = Vec::with_capacity(n);
+            for i in 0..n {
+                let saw = (fc * step * i as f64).fract() as f32;
+                let s = if saw < duty { 1.0 } else { -1.0 };
+                l0.push(pos2(x(i), m0 - h0 * (2.0 * saw - 1.0)));
+                l0b.push(pos2(x(i), m0 - h0 * (2.0 * duty - 1.0)));
+                l1.push(pos2(x(i), m1 - h1 * s));
+                cur += (s - (2.0 * duty - 1.0)) * (fc * step) as f32;
+                ripple.push(cur);
+            }
+            let (lo, hi) = ripple.iter().fold((f32::MAX, f32::MIN), |a, v| (a.0.min(*v), a.1.max(*v)));
+            let (c, k) = ((lo + hi) * 0.5, (hi - lo).max(1e-6) * 0.5);
+            for (i, v) in ripple.iter().enumerate() {
+                l2.push(pos2(x(i), m2 - h2 * (v - c) / k));
+            }
+        } else {
+            let one = st.mode == Mode::OnePulse;
+            let m = (st.mod_index * 1.2732) as f32;
+            let mut rng = self.osc_seed | 1;
+            let mut uni = move || {
+                rng = rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                (rng >> 8) as f64 / 16_777_216.0
+            };
+            let (mut car, mut jitter) = (0.0f64, 1.0f64);
+            for i in 0..n {
+                let theta = self.osc_theta + f1 * step * i as f64;
+                match st.mode {
+                    Mode::Sync => car = st.n as f64 * theta,
+                    Mode::Rand => {
+                        let before = (car * 2.0).floor();
+                        car += fc * jitter * step;
+                        if (car * 2.0).floor() != before {
+                            jitter = 1.0 + 1.6 * st.depth * (uni() + uni() - 1.0);
+                        }
+                    }
+                    _ => car = fc * step * i as f64,
+                }
+                let c = if one { 0.0 } else { (4.0 * (car.fract() - 0.5).abs() - 1.0) as f32 };
+                let th = (theta * std::f64::consts::TAU) as f32;
+                let ra = th.sin();
+                let rb = (th - 2.094_395).sin();
+                let (sa, sb) = if one {
+                    (ra.signum(), rb.signum())
+                } else {
+                    ((m * ra - c).signum(), (m * rb - c).signum())
+                };
+                let shown = if one { ra } else { m * ra };
+                l0.push(pos2(x(i), m0 - h0 * c.clamp(-1.0, 1.0)));
+                l0b.push(pos2(x(i), m0 - h0 * shown.clamp(-1.0, 1.0)));
+                l1.push(pos2(x(i), m1 - h1 * sa));
+                l2.push(pos2(x(i), m2 - h2 * (sa - sb) * 0.5));
+            }
+        }
+        if !(st.mode == Mode::OnePulse) {
+            p.add(egui::Shape::line(l0, Stroke::new(1.0, Color32::from_gray(0x55))));
+        }
+        p.add(egui::Shape::line(l0b, Stroke::new(1.0, TEXT)));
+        p.add(egui::Shape::line(l1, Stroke::new(1.0, colour)));
+        p.add(egui::Shape::line(l2, Stroke::new(1.0, TRACE)));
     }
 
     /// Carrier frequency against speed, with one colour for each pulse mode.
@@ -932,6 +1073,8 @@ impl eframe::App for App {
                     ui.add_space(8.0);
                     self.readouts(ui);
                 });
+                ui.add_space(10.0);
+                self.pulse_scope(ui, 150.0);
             });
             self.carrier_chart(ui, 170.0);
             ui.add_space(2.0);

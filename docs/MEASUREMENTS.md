@@ -350,3 +350,26 @@ Estimates for the two trains: gear ratio, pole pairs, base speed, pinion teeth. 
 - The train runs at a steady f1 of 113 to 115 Hz three times in the recording. The model puts this at 100 km/h (gear ratio 5.4, an estimate).
 - Doors, from `c345_doors_dp79OB83m3s.webm`: open has two notes, 2208 Hz then 1769 Hz, 0.25 s each, six times (3 s). Close has the fast pulses of 1910 Hz, as the Class 710.
 - The length of the close sound (5.4 s) is from the Class 710 recording.
+
+## Class 377 and Class 387 Electrostar (2026-12-24)
+
+Sources in `samples\`: one inductor recording of each train (`c377_inductor_BRwYK2Qv9kM.webm`, `c387_inductor_lm3RdMm5pzc.webm`), three door recordings, two microphone recordings (not used yet).
+
+### Class 377 (`c377`)
+
+- Fixed carrier of 1000 Hz with a strong pair at 2000 Hz. At the end of the carrier, the sidebands give f1 = 45 to 46 Hz.
+- Then lines at 13 and 17 times f1 (15-pulse) for about 4 s, then lines at 5 and 7 times f1 (3-pulse) from about 55 Hz.
+- The change to one-pulse at 75 Hz is an estimate, as for the Class 378.
+- In the recording f1 goes from 0 to 46 Hz in 29 s. The model does it in 22 s at full power.
+- Doors: close has fast pulses of 2320 Hz, period 170 ms, for 6 s. Open has two beeps of 2100 Hz, 0.4 s each.
+
+### Class 387 (`c387`)
+
+- Fixed carrier of 1000 Hz to f1 = 47.5 Hz.
+- Then lines at 11, 13, 17 and 19 times f1 (15-pulse) to 58 Hz, then lines at 5, 7, 11 and 13 times f1.
+- New lines start near f1 = 90 Hz. The model changes from 3-pulse to one-pulse there. This is an estimate.
+- The train runs at a steady f1 of 107 Hz. The model puts this at 130 km/h (gear ratio 3.9, an estimate).
+- Timing, recording and model: start to 47.5 Hz 25 s and 24 s; 47.5 to 58 Hz 6.5 s and 5.5 s; 58 to 107 Hz 48.5 s and 48 s.
+- Doors: close has beeps of 2100 Hz with a tone at 3164 Hz, period 520 ms, for 4 s. Open has two beeps of 2100 Hz.
+
+Estimates for the two trains: gear ratio, pole pairs, base speed, pinion teeth. The brake, air and wheel sounds are the S7 sounds. The model does not have the 3164 Hz tone of the Class 387 doors.

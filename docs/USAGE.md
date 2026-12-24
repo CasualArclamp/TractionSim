@@ -5,8 +5,16 @@
 The window has three columns.
 
 - Left: the master controller, the effort bars, `Auto run`, `Emergency`, `Regen` and `Compressor`.
-- Centre: the speed dial, the drive readouts, the carrier chart, the spectrum and the waterfall.
+- Centre: the speed dial, the drive readouts, the pulse oscilloscope, the carrier chart, the spectrum and the waterfall.
 - Right: the mixer, the listener controls and the drive editor.
+
+The `PULSES` oscilloscope shows the inverter waveform. It has three lines:
+
+- `ref`: the reference wave of phase A and the carrier.
+- `A`: the switch state of phase A.
+- `A-B`: the voltage between phase A and phase B.
+
+In a locked mode the picture shows one cycle of `f1` (two cycles in one-pulse mode). In a free-running mode it shows 14 carrier periods, and the reference moves slowly. For a chopper it shows the saw, the switch and the current ripple. The program calculates the picture from the drive state with the comparator rule of the sound model.
 
 The top row shows the trains. The status box at the top right shows the pulse mode, `f1` and the speed.
 

@@ -1097,6 +1097,292 @@
     }
   },
   {
+    "id": "c377",
+    "name": "Class 377 Electrostar",
+    "operator": "Southern",
+    "device": "IGBT-VVVF",
+    "blurb": "Bombardier Electrostar, fitted to an inductor recording. It holds a clean carrier of 1000 Hz, with a strong pair of tones at 2000 Hz, to f1 = 46 Hz. Then the drive locks to a 15-pulse pattern, and above about 55 Hz to a low pulse pattern with tones at 5, 7, 11 and 13 times f1. The gear ratio is an estimate.",
+    "train": {
+      "wheel": 0.84,
+      "gear": 4.3,
+      "poles": 2,
+      "vmax": 161,
+      "accel": 0.7,
+      "brake": 1.1,
+      "ramp": 0.55,
+      "blendLo": 4,
+      "blendHi": 11,
+      "muComp": 0.75,
+      "baseKmh": 50
+    },
+    "drive": {
+      "slip": 1.6,
+      "level": 0.55,
+      "brakeHold": {
+        "fc": 0,
+        "belowF1": 0,
+        "cutKmh": 1.5,
+        "both": false
+      },
+      "rand": {
+        "upTo": 0,
+        "fc": [
+          1000,
+          1000
+        ],
+        "depth": 0,
+        "level": 1
+      },
+      "async": [
+        {
+          "upTo": 46,
+          "fc": [
+            1000,
+            1000
+          ]
+        }
+      ],
+      "sync": [
+        {
+          "N": 15,
+          "upTo": 55
+        },
+        {
+          "N": 3,
+          "upTo": 75
+        },
+        {
+          "N": 1,
+          "upTo": 1000000000.0
+        }
+      ],
+      "res": {
+        "f": 1900,
+        "q": 1.2,
+        "g": 4.0
+      },
+      "bright": 1.6
+    },
+    "mech": {
+      "teeth": 20,
+      "gearLevel": 0.3,
+      "rollLevel": 1.05,
+      "jointLen": 18.3,
+      "rumble": 1.15,
+      "airLevel": 0.95,
+      "gearRes": 1500,
+      "gearMod": 0.45,
+      "squeal": [
+        [
+          1565,
+          0.7
+        ],
+        [
+          1815,
+          1.0
+        ],
+        [
+          2260,
+          0.45
+        ],
+        [
+          2740,
+          0.45
+        ],
+        [
+          3045,
+          0.9
+        ],
+        [
+          3560,
+          0.8
+        ],
+        [
+          4520,
+          0.25
+        ],
+        [
+          5000,
+          0.2
+        ]
+      ],
+      "airRelease": [
+        3400,
+        7500,
+        0.24
+      ],
+      "doors": {
+        "close": [
+          2320,
+          170,
+          140,
+          6.0
+        ],
+        "open": [
+          [
+            2100,
+            0,
+            0.4
+          ],
+          [
+            0,
+            0,
+            0.04
+          ],
+          [
+            2100,
+            0,
+            0.4
+          ]
+        ],
+        "air": false
+      }
+    }
+  },
+  {
+    "id": "c387",
+    "name": "Class 387 Electrostar",
+    "operator": "Thameslink, Great Northern, GWR",
+    "device": "IGBT-VVVF",
+    "blurb": "Bombardier Electrostar for 110 mph, fitted to an inductor recording. It holds a clean carrier of 1000 Hz to f1 = 47.5 Hz. Then the drive locks to a 15-pulse pattern to 58 Hz, and above that to a low pulse pattern with tones at 5, 7, 11 and 13 times f1. In the recording the train runs at f1 = 107 Hz. The gear ratio is an estimate.",
+    "train": {
+      "wheel": 0.84,
+      "gear": 3.9,
+      "poles": 2,
+      "vmax": 177,
+      "accel": 0.75,
+      "brake": 1.1,
+      "ramp": 0.55,
+      "blendLo": 4,
+      "blendHi": 11,
+      "muComp": 0.75,
+      "baseKmh": 58
+    },
+    "drive": {
+      "slip": 1.6,
+      "level": 0.55,
+      "brakeHold": {
+        "fc": 0,
+        "belowF1": 0,
+        "cutKmh": 1.5,
+        "both": false
+      },
+      "rand": {
+        "upTo": 0,
+        "fc": [
+          1000,
+          1000
+        ],
+        "depth": 0,
+        "level": 1
+      },
+      "async": [
+        {
+          "upTo": 47.5,
+          "fc": [
+            1000,
+            1000
+          ]
+        }
+      ],
+      "sync": [
+        {
+          "N": 15,
+          "upTo": 58
+        },
+        {
+          "N": 3,
+          "upTo": 90
+        },
+        {
+          "N": 1,
+          "upTo": 1000000000.0
+        }
+      ],
+      "res": {
+        "f": 1900,
+        "q": 1.2,
+        "g": 4.0
+      },
+      "bright": 1.6
+    },
+    "mech": {
+      "teeth": 20,
+      "gearLevel": 0.3,
+      "rollLevel": 1.05,
+      "jointLen": 18.3,
+      "rumble": 1.15,
+      "airLevel": 0.95,
+      "gearRes": 1500,
+      "gearMod": 0.45,
+      "squeal": [
+        [
+          1565,
+          0.7
+        ],
+        [
+          1815,
+          1.0
+        ],
+        [
+          2260,
+          0.45
+        ],
+        [
+          2740,
+          0.45
+        ],
+        [
+          3045,
+          0.9
+        ],
+        [
+          3560,
+          0.8
+        ],
+        [
+          4520,
+          0.25
+        ],
+        [
+          5000,
+          0.2
+        ]
+      ],
+      "airRelease": [
+        3400,
+        7500,
+        0.24
+      ],
+      "doors": {
+        "close": [
+          2100,
+          520,
+          470,
+          4.0
+        ],
+        "open": [
+          [
+            2100,
+            0,
+            0.4
+          ],
+          [
+            0,
+            0,
+            0.04
+          ],
+          [
+            2100,
+            0,
+            0.4
+          ]
+        ],
+        "air": false
+      }
+    }
+  },
+  {
     "id": "qrimu",
     "name": "IMU 100 / SMU 200",
     "operator": "Queensland Rail — ABB",
