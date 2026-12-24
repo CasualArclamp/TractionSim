@@ -318,3 +318,28 @@ The model whine is at 600 Hz at 6.5 s, 900 Hz at 10 s, 1200 Hz at 14.5 s and 140
 - The model whine has harmonics 2 to 4 that the recording does not show.
 
 Fault found in the model: the chopper duty was 100 % at full power, so the chopper tone of the two chopper trains stopped 2 s after a start. The duty now follows the speed.
+
+## London Overground: Class 378 and Class 710 (2026-12-24)
+
+Sources in `samples\`: two inductor recordings of the Class 378, one inductor recording of the Class 345, one microphone recording of the Class 710, three door recordings.
+
+### Class 378 (`lo378`)
+
+- Fixed carrier of 1000 Hz. The strongest lines are 2000 Hz +/- f1 and 1000 Hz +/- 2 f1.
+- The carrier stops at f1 = 45 to 46 Hz, in power and in braking.
+- Then a pattern with lines at 11, 13, 17, 19, 29 and 35 times f1: the model uses 15-pulse.
+- This step ends at f1 = 50 Hz in one start and at 57 Hz in a second start. The model uses 55 Hz.
+- Above it the lines are 5, 7, 11, 13, 17 and 19 times f1: the model uses 3-pulse, then one-pulse from 75 Hz. The 75 Hz point is an estimate.
+- Timing: f1 goes from 10 Hz to 46 Hz in 11.3 s. The model gives 11 s.
+- Doors: open has 5 beeps of 2888 Hz (0.27 s on, period 0.5 s). Close has a steady tone of 1898 Hz for 5 s.
+
+### Class 710 (`lo710`)
+
+- The microphone recording of the Class 710 shows only the gear whine and a weak band at 1420 Hz. It does not show the pulse plan.
+- The pulse plan is from the Class 345 inductor recording (same Aventra family). This is an assumption.
+- Class 345: dithered carrier, a noise band from 1035 to 1180 Hz and a second band near 2250 Hz, to f1 = 62 Hz.
+- Then lines at 11, 13, 17 and 19 times f1 to 78 Hz (15-pulse), lines at 5, 13 and 17 to 86 Hz (9-pulse in the model), lines at 5, 7 and 11 to 109 Hz (3-pulse), then one-pulse.
+- Timing of the Class 345, recording and model: start to 62 Hz 14.5 s and 15.7 s; 62 to 88.6 Hz 9.3 s and 9 s; 88.6 to 108.8 Hz 12 s and 11 s.
+- Doors: close has fast pulses of 1910 Hz, period 83 ms, for 5.4 s. No recording of the open sound.
+
+Estimates for the two trains: gear ratio, pole pairs, base speed, pinion teeth. The brake, air and wheel sounds are the S7 sounds.
