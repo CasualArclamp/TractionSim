@@ -141,3 +141,13 @@ the machine.
 
 The motor speed goes about 7 % past its steady value at a start. The unloader valve gives a
 short burst of air at a stop.
+
+## Tractive effort and notches (`traction.rs`)
+
+- Below the base speed (`train.baseKmh`) the full effort gives the acceleration `train.accel`.
+- Above the base speed the power is constant: the effort is `accel * baseKmh / speed`.
+- A power notch limits the effort and not the power. P3 gives 75 % of the effort up to a
+  higher speed, then it follows the same power curve as P4.
+- The running resistance (a Davis formula) subtracts from the effort.
+- The effort goes to zero only in the last few km/h below the line speed.
+

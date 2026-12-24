@@ -461,3 +461,50 @@ gave the data.
 - The level of the new compressor is equal to the old level within 2 dB.
 - The recordings of the Class 345, the 1992 Stock and the 1960 Stock (`Ut8GkuTz-JI`,
   `AX_b9qLwqqw`, `u_pWOHGuYVc`) show no clear compressor pattern, and I did not use them.
+
+## Acceleration: second check against the inductor recordings (2026-12-24)
+
+Method: a tracker follows f1 through each inductor recording and finds each run from a low
+speed. A fit of the vehicle model to the times at each 5 Hz step gives the acceleration and
+the base speed of the run.
+
+### Results
+
+- A third region (effort in proportion to 1/speed squared) does not make the fit better on
+  one train. The recordings give no sign of it, and the model does not have it.
+- S7, 12 runs: the acceleration is 0.70 to 1.47 m/s2, but acceleration times base speed is
+  almost constant (28 to 38). The Class 378 shows the same on 2 runs (29.2 and 29.4).
+- Thus a lower notch or a heavy train decreases the effort and not the power. The model
+  multiplied the two by the notch before. Now the notch limits only the effort.
+- The old taper decreased the effort by 40 % at 90 % of the line speed. The S7 runs to
+  89 km/h show no decrease, so the taper now acts only in the last few km/h.
+
+### Values
+
+| Train | Before (m/s2, km/h) | Now | Fit error, rms |
+| --- | --- | --- | --- |
+| S7 | 1.30, 29 | 1.30, 24 | 0.1 s (2 runs at full power) |
+| Class 378 | 0.90, 38 | 0.95, 31 | 0.5 s |
+| Class 387 | 0.75, 58 | 0.75, 54 | 0.4 s |
+| Class 700 | 0.85, 90 | 0.85, 85 | time to 98.5 Hz: 56 s and 54 s |
+| IMU 100 | 0.85, 52 | 0.88, 52 | 0.2 s |
+| IMU 120 | 0.65, 57 | 0.69, 57 | 0.35 s |
+| NGR 700 | 0.70, 61 | 0.76, 61 | 0.15 s |
+| Toronto Rocket | 1.10, 30 | 1.10, 28 | 0.1 s |
+
+Time from f1 = 15 Hz for the S7, recording and model:
+
+| Run | 40 Hz | 60 Hz | 80 Hz | 100 Hz | 120 Hz | 140 Hz |
+| --- | --- | --- | --- | --- | --- | --- |
+| Full power (P4) | 3.5, 3.5 s | 7.0, 7.2 s | 12.2, 12.5 s | 20.2, 19.5 s | | |
+| Less effort (P3) | 5.2, 4.7 s | 9.2, 8.6 s | 13.8, 14.0 s | 19.8, 21.0 s | 27.0, 29.9 s | 35.5, 41.4 s |
+
+### Limits
+
+- The Class 378 value of 0.95 m/s2 is an estimate. The one full-power run starts at 30 Hz,
+  above the base speed, so it gives the power only.
+- The tracker found no clean run in the Class 345 and Class 377 recordings. Their values did not change.
+- The gradient and the load of each run are not known. The S7 runs at less effort have
+  about 20 % more power than the model.
+- The trains without an inductor recording have no check.
+

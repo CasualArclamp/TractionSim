@@ -326,8 +326,11 @@ pub fn step(preset: &Preset, st: &mut State, dt: f64) {
     let v_base = t.base_kmh.unwrap_or(t.vmax * 0.34); // corner of the constant-power region
     if st.demand > 0.0 {
         let capable = if st.kmh < v_base { 1.0 } else { (v_base / st.kmh.max(1.0)).max(0.18) };
-        a = t.accel * st.demand * capable;
-        a *= (1.0 - (st.kmh / t.vmax).powi(8)).max(0.0); // taper at line speed
+        // A notch limits the tractive effort, not the power: at a low notch the train
+        // stays at constant effort up to a higher speed, then follows the same power
+        // curve. The S7 and Class 378 recordings show this (see MEASUREMENTS.md).
+        a = t.accel * st.demand.min(capable);
+        a *= (1.0 - (st.kmh / t.vmax).powi(24)).max(0.0); // taper only near the line speed
     } else if st.braking {
         a = -t.brake * brake_mag * regen_frac;
     }

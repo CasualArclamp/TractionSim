@@ -466,7 +466,7 @@
       "blendLo": 10,
       "blendHi": 15,
       "muComp": 0.8,
-      "baseKmh": 29
+      "baseKmh": 24
     },
     "drive": {
       "slip": 1.8,
@@ -630,13 +630,13 @@
       "gear": 5.0,
       "poles": 2,
       "vmax": 121,
-      "accel": 0.9,
+      "accel": 0.95,
       "brake": 1.1,
       "ramp": 0.55,
       "blendLo": 4,
       "blendHi": 11,
       "muComp": 0.75,
-      "baseKmh": 38
+      "baseKmh": 31
     },
     "drive": {
       "slip": 1.6,
@@ -1259,7 +1259,7 @@
       "blendLo": 4,
       "blendHi": 11,
       "muComp": 0.75,
-      "baseKmh": 58
+      "baseKmh": 54
     },
     "drive": {
       "slip": 1.6,
@@ -1402,7 +1402,7 @@
       "blendLo": 4,
       "blendHi": 11,
       "muComp": 0.75,
-      "baseKmh": 90
+      "baseKmh": 85
     },
     "drive": {
       "slip": 1.6,
@@ -1655,7 +1655,7 @@
       "gear": 5.5,
       "poles": 3,
       "vmax": 140,
-      "accel": 0.85,
+      "accel": 0.88,
       "brake": 1.1,
       "ramp": 0.95,
       "blendLo": 2,
@@ -1802,7 +1802,7 @@
       "gear": 6.2,
       "poles": 2,
       "vmax": 140,
-      "accel": 0.65,
+      "accel": 0.69,
       "brake": 1.1,
       "ramp": 0.98,
       "blendLo": 2,
@@ -1958,7 +1958,7 @@
       "gear": 6.3,
       "poles": 2,
       "vmax": 140,
-      "accel": 0.7,
+      "accel": 0.76,
       "brake": 1.1,
       "ramp": 1.1,
       "blendLo": 3,
@@ -2122,7 +2122,8 @@
       "ramp": 1.0,
       "blendLo": 4,
       "blendHi": 11,
-      "muComp": 0.75
+      "muComp": 0.75,
+      "baseKmh": 28
     },
     "drive": {
       "slip": 1.6,
