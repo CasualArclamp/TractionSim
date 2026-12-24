@@ -255,7 +255,7 @@ mod tests {
     #[test]
     fn built_in_list_parses() {
         let list: Vec<super::Preset> = serde_json::from_str(super::BUILT_IN).unwrap();
-        assert_eq!(list.len(), 13);
+        assert_eq!(list.len(), 14);
         assert!(list.iter().any(|p| p.drive.chopper.is_some()));
     }
 }

@@ -343,3 +343,10 @@ Sources in `samples\`: two inductor recordings of the Class 378, one inductor re
 - Doors: close has fast pulses of 1910 Hz, period 83 ms, for 5.4 s. No recording of the open sound.
 
 Estimates for the two trains: gear ratio, pole pairs, base speed, pinion teeth. The brake, air and wheel sounds are the S7 sounds.
+
+### Class 345, Elizabeth line (`el345`)
+
+- The drive data is the Class 345 data in the Class 710 section above.
+- The train runs at a steady f1 of 113 to 115 Hz three times in the recording. The model puts this at 100 km/h (gear ratio 5.4, an estimate).
+- Doors, from `c345_doors_dp79OB83m3s.webm`: open has two notes, 2208 Hz then 1769 Hz, 0.25 s each, six times (3 s). Close has the fast pulses of 1910 Hz, as the Class 710.
+- The length of the close sound (5.4 s) is from the Class 710 recording.

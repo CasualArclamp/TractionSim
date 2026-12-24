@@ -913,6 +913,190 @@
     }
   },
   {
+    "id": "el345",
+    "name": "Class 345 Aventra",
+    "operator": "Elizabeth line",
+    "device": "IGBT-VVVF (randomised)",
+    "blurb": "Bombardier Aventra, fitted to an inductor recording. The carrier is dithered around 1100 Hz and gives a band of noise, not a tone, to f1 = 62 Hz. Then the drive locks: 15-pulse to 78 Hz, 9-pulse to 86 Hz, 3-pulse to 109 Hz and one-pulse above. In the recording the train runs at f1 = 114 Hz, which the model puts at 100 km/h.",
+    "train": {
+      "wheel": 0.84,
+      "gear": 5.4,
+      "poles": 2,
+      "vmax": 145,
+      "accel": 1.05,
+      "brake": 1.1,
+      "ramp": 0.9,
+      "blendLo": 3,
+      "blendHi": 9,
+      "muComp": 0.8,
+      "baseKmh": 40
+    },
+    "drive": {
+      "slip": 1.6,
+      "level": 0.6,
+      "brakeHold": {
+        "fc": 0,
+        "belowF1": 0,
+        "cutKmh": 1.5,
+        "both": false
+      },
+      "rand": {
+        "upTo": 62,
+        "fc": [
+          1100,
+          1100
+        ],
+        "depth": 0.1,
+        "level": 2.0
+      },
+      "async": [],
+      "sync": [
+        {
+          "N": 15,
+          "upTo": 78
+        },
+        {
+          "N": 9,
+          "upTo": 86
+        },
+        {
+          "N": 3,
+          "upTo": 109
+        },
+        {
+          "N": 1,
+          "upTo": 1000000000.0
+        }
+      ],
+      "res": {
+        "f": 1500,
+        "q": 1.2,
+        "g": 4.0
+      },
+      "bright": 1.45
+    },
+    "mech": {
+      "teeth": 19,
+      "gearLevel": 0.3,
+      "rollLevel": 1.05,
+      "jointLen": 18.3,
+      "rumble": 1.15,
+      "airLevel": 0.95,
+      "gearRes": 1500,
+      "gearMod": 0.45,
+      "squeal": [
+        [
+          1565,
+          0.7
+        ],
+        [
+          1815,
+          1.0
+        ],
+        [
+          2260,
+          0.45
+        ],
+        [
+          2740,
+          0.45
+        ],
+        [
+          3045,
+          0.9
+        ],
+        [
+          3560,
+          0.8
+        ],
+        [
+          4520,
+          0.25
+        ],
+        [
+          5000,
+          0.2
+        ]
+      ],
+      "airRelease": [
+        3400,
+        7500,
+        0.24
+      ],
+      "doors": {
+        "close": [
+          1910,
+          83,
+          50,
+          5.4
+        ],
+        "open": [
+          [
+            2208,
+            0,
+            0.25
+          ],
+          [
+            1769,
+            0,
+            0.25
+          ],
+          [
+            2208,
+            0,
+            0.25
+          ],
+          [
+            1769,
+            0,
+            0.25
+          ],
+          [
+            2208,
+            0,
+            0.25
+          ],
+          [
+            1769,
+            0,
+            0.25
+          ],
+          [
+            2208,
+            0,
+            0.25
+          ],
+          [
+            1769,
+            0,
+            0.25
+          ],
+          [
+            2208,
+            0,
+            0.25
+          ],
+          [
+            1769,
+            0,
+            0.25
+          ],
+          [
+            2208,
+            0,
+            0.25
+          ],
+          [
+            1769,
+            0,
+            0.25
+          ]
+        ],
+        "air": false
+      }
+    }
+  },
+  {
     "id": "qrimu",
     "name": "IMU 100 / SMU 200",
     "operator": "Queensland Rail — ABB",
